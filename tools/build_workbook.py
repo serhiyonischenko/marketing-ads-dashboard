@@ -414,11 +414,12 @@ def dashboard():
 
     place = boxes()
     center = {**BOLD, "fontalignment": 1}
-    # Две отдельные зоны: в одной Tableau Public выравнивает вторую строку влево
-    head = "".join(zone(LEFT, y, INNER, h, f" fixed-size='{h}' is-fixed='true' forceUpdate='true' type-v2='text'", text((words, {**center, **look})), *plain(0))
-                   for y, h, words, look in (
-                       (HEAD[0], 40, " ".join(DASH.upper()).replace("   ", "     "), {"fontsize": 20, "fontcolor": WHITE}),
-                       (HEAD[0] + 40, HEAD[1] - 40, "Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {"fontsize": 11, "fontcolor": MUTED})))
+    # Две отдельные зоны: в одной Tableau Public выравнивает вторую строку влево. Вместе на 8 px выше HEAD,
+    # иначе всё под шапкой сдвигается вверх относительно рамок на картинке
+    head = "".join(zone(LEFT, y, INNER, h, f" fixed-size='{size}' is-fixed='true' forceUpdate='true' type-v2='text'", text((words, {**center, **look})), *plain(0))
+                   for y, h, size, words, look in (
+                       (HEAD[0], 40, 40, " ".join(DASH.upper()).replace("   ", "     "), {"fontsize": 20, "fontcolor": WHITE}),
+                       (HEAD[0] + 40, HEAD[1] - 40, HEAD[1] - 32, "Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {"fontsize": 11, "fontcolor": MUTED})))
     cell = INNER / (len(FILTERS) + 2)
     kinds = [f" mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'" for f, how in FILTERS]
     kinds += [f" mode='compact' param='{PARAM}' type-v2='paramctrl'", f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'"]
@@ -466,7 +467,7 @@ def dashboard_window(names):
 
 def build():
     sheets = [number_sheet(f"KPI {n}", n, cap, 15, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
-    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 13, note="Correlation Answer",
+    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 12, note="Correlation Answer",
                                hint="Reacts to the filters, not to a click on a point. Correlation does not prove the cause."))
     sheets += chart_sheets()
     names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
