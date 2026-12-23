@@ -329,7 +329,8 @@ def chart_sheets():
         SPEND_LEADS,
         text(("Spend vs Leads Analysis", H1), BR, ("Spend", {**SUB, "fontcolor": SPEND}), (" (bars) and ", SUB),
              ("Leads", {**SUB, "fontcolor": LEADS}), (" (line) by month", SUB), BR,
-             ("Correlation does not prove the cause", {**SUB, "fontsize": 9, "bold": "false"})),
+             ("Correlation does not prove the cause", {**SUB, "fontsize": 9, "bold": "false"}),
+             BR, (" ", {**SUB, "fontsize": 4})),  # опускает график, чтобы карточка корреляции не закрывала подпись оси
         ["total_spend", "total_leads"],
         pane("Automatic")
         + pane("Bar", [("color", spend)], tooltip=tip(("Month", month), ("Spend", spend)), formats=[("has-stroke", "false")],
@@ -397,7 +398,7 @@ def boxes():
     out = {f"KPI {n}": (LEFT + i * kpi, KPI_ROW[0], kpi, KPI_ROW[1], KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, _) in enumerate(KPIS)}
     for name, col, (y, h), color in ((SPEND_LEADS, 0, TOP, "#d04bff"), (TREND, 1, TOP, "#a594ff"), (RANKING, 0, LOW, "#ff4fb0"), (SCATTER, 1, LOW, "#39ffb0")):
         out[name] = (LEFT + col * half, y, half, h, color)
-    out[CORR_SHEET] = (LEFT + half - 286, TOP[0] + 8, 268, 92, "#ffe14d")
+    out[CORR_SHEET] = (LEFT + half - 286, TOP[0] + 7, 268, 87, "#ffe14d")
     return out
 
 
@@ -449,7 +450,7 @@ def dashboard():
     picture = bitmap(PICTURE, 0, 0, WIDTH, HEIGHT)
     tree = base + picture + zone(LEFT, 8, INNER, HEIGHT - 16, " param='vert' type-v2='layout-flow'", body)
     # Рамка корреляции отдельной картинкой: общий фон здесь закрыт графиком, а рамка самой зоны бывает только с прямыми углами
-    floating = bitmap(CORR_FRAME, *place[CORR_SHEET][:4]) + put(CORR_SHEET, 8)
+    floating = bitmap(CORR_FRAME, *place[CORR_SHEET][:4]) + put(CORR_SHEET, 7)
 
     flt = [dim(f, how) for f, how in FILTERS]
     dep = view_deps([f for f, _ in FILTERS], flt, True)
