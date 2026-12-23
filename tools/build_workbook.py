@@ -22,6 +22,7 @@ from xml.sax.saxutils import escape, quoteattr as q
 DS, CONN, TABLE, OBJ = "federated.adsdataset", "hyper.adsdataset", "dataset.csv", "dataset.csv_1"
 PARAM = "[Parameters].[Parameter 1]"
 HYPER = "Data/Extracts/dataset.hyper"
+PICTURE = "Image/background.png"  # рисует tools/make_background.py
 NUM, DEC, PCT2, PCT4 = "n#,##0;-#,##0", "n#,##0.00;-#,##0.00", "p0.00%", "p0.0000%"
 RAW = [  # поле, тип, подпись, формат
     ("ad_date", "date", "Date", None), ("source", "string", "Source", None), ("campaign_name", "string", "Campaign", None),
@@ -30,6 +31,13 @@ RAW = [  # поле, тип, подпись, формат
     ("total_reach", "integer", "Reach", NUM), ("total_clicks", "integer", "Clicks", NUM),
     ("total_leads", "integer", "Leads", NUM), ("total_value", "integer", "Value", NUM),
 ]
+
+
+def grouped(cap):
+    """Число с двумя знаками и запятыми между тысячами: в Tableau нет функции форматирования."""
+    return f"REGEXP_REPLACE(STR(ROUND([{cap}], 2)), '(\\d)(?=(\\d{{3}})+\\.)', '$1,')"
+
+
 SELECTABLE = ["CTR", "CPC", "CPL", "ROMI", "Clicks to Leads Conversion", "Reach to Leads Conversion"]
 CALCS = [  # подпись, формула (ссылки на поля по подписи), тип, формат
     ("CTR", "SUM([total_clicks]) / SUM([total_impressions])", "real", PCT2),
@@ -45,13 +53,15 @@ CALCS = [  # подпись, формула (ссылки на поля по п�
     ("Selected Metric", f"CASE {PARAM}\n" + "\n".join(f"WHEN '{m}' THEN [{m}]" for m in SELECTABLE) + "\nEND", "real", None),
     ("Selected Metric Label", f"CASE {PARAM}\n"
      "WHEN 'CTR' THEN STR(ROUND([CTR] * 100, 2)) + '%'\n"
-     "WHEN 'CPC' THEN STR(ROUND([CPC], 2))\n"
-     "WHEN 'CPL' THEN STR(ROUND([CPL], 2))\n"
+     f"WHEN 'CPC' THEN {grouped('CPC')}\n"
+     f"WHEN 'CPL' THEN {grouped('CPL')}\n"
      "WHEN 'ROMI' THEN STR(ROUND([ROMI] * 100, 2)) + '%'\n"
      "WHEN 'Clicks to Leads Conversion' THEN STR(ROUND([Clicks to Leads Conversion] * 100, 2)) + '%'\n"
      "WHEN 'Reach to Leads Conversion' THEN STR(ROUND([Reach to Leads Conversion] * 100, 4)) + '%'\n"
      "END", "string", None),
+    ("Metric Rank", "RANK([Selected Metric])", "integer", None),  # цвет столбцов в рейтинге
 ]
+TABLE_CALC = {"Metric Rank": "<table-calc ordering-type='Rows'/>"}
 NAME = {c[0]: f"Calculation_{100 + i}" for i, c in enumerate(CALCS)}
 REMOTE_TYPE = {"date": 133, "string": 129, "integer": 20}
 AGG = {"date": "Year", "string": "Count", "integer": "Sum"}
@@ -89,7 +99,7 @@ def calc_column(cap):
     kind = "nominal" if t == "string" else "quantitative"
     text = q(formula(f), {"\n": "&#10;"})
     return (f"<column caption={q(cap)} datatype='{t}'{opt('default-format', fmt)} name='[{NAME[cap]}]' "
-            f"role='measure' type='{kind}'><calculation class='tableau' formula={text}/></column>")
+            f"role='measure' type='{kind}'><calculation class='tableau' formula={text}>{TABLE_CALC.get(cap, '')}</calculation></column>")
 
 
 def datasource():
@@ -137,7 +147,7 @@ def instance(cap):
     text = next(c[2] for c in CALCS if c[0] == cap) == "string"
     ref = f"[usr:{NAME[cap]}:{'nk' if text else 'qk'}]"
     return ref, (f"<column-instance column='[{NAME[cap]}]' derivation='User' name='{ref}' pivot='key' "
-                 f"type='{'nominal' if text else 'quantitative'}'/>")
+                 f"type='{'nominal' if text else 'quantitative'}'" + (f">{TABLE_CALC[cap]}</column-instance>" if cap in TABLE_CALC else "/>"))
 
 
 # Тёмная тема. Facebook и Google одинаковы на всех листах, для Spend и Leads взяты другие цвета, чтобы не путать
@@ -145,18 +155,19 @@ WHITE, MUTED, LINE, PAGE = "#ffffff", "#e3e7f2", "#2a2f42", "#0f111a"
 TIP_NAME, TIP_VALUE = "#666666", "#191919"  # всплывающая подсказка остаётся на белом фоне
 SOURCE_COLOR = {"Facebook": "#1fb6ff", "Google": "#ff8a1f"}
 SPEND, LEADS = "#d04bff", "#39ffb0"
-RANK_GRADIENT = ("#8a4bff", "#d04bff", "#ff2ea6")
+RANK_GRADIENT = ("#c23dff", "#ff2ea6", "#ff5a4f", "#ff8a1f", "#ffe14d")  # от первого места к последнему
+SPEND_GRADIENT = ("#7a3dff", "#d04bff", "#ff2ea6", "#ff8a1f")  # от меньших трат к большим
+CLEAR = "#00000000"  # листы прозрачны, карточки нарисованы на фоновой картинке
 KPI_COLOR = ("#d04bff", "#ff4fb0", "#ff8a1f", "#ffe14d", "#39ffb0", "#1fb6ff")
-CONTROL = "#262c40"  # фон выпадающих списков
 
+BOLD = {"bold": "true", "fontname": "Tableau Bold"}
 DASH = "Marketing Performance Dashboard"
 SCATTER, TREND, SPEND_LEADS, RANKING, CORR_SHEET = (
     "Campaign Efficiency Analysis", "Metric Trend", "Spend vs Leads Analysis", "Campaign Ranking", "Correlation")
 KPIS = [("Spend", "total_spend"), ("Impressions", "total_impressions"), ("Clicks", "total_clicks"), ("Leads", "total_leads")]
+KPI_FORMAT = {"total_spend": "n#,##0.00,,M;-#,##0.00,,M", "total_impressions": "n#,##0.00,,M;-#,##0.00,,M", "total_clicks": "n#,##0.0,K;-#,##0.0,K"}
 KPIS += [(m, m) for m in ("CTR", "CPC", "CPL", "CPM", "ROMI")]
-# Поле, способ (derivation), имя на листе, подпись фильтра на дашборде
-FILTERS = [("ad_date", "MY", "Period (month, year)"), ("source", "None", "Source"), ("campaign_name", "None", "Campaign"),
-           ("adset_name", "None", "Ad set"), ("utm_campaign", "None", "UTM campaign")]
+FILTERS = [("ad_date", "MY"), ("source", "None"), ("campaign_name", "None"), ("adset_name", "None"), ("utm_campaign", "None")]  # поле, derivation
 DERIVED = {"None": ("none", "nk", "nominal"), "MY": ("my", "ok", "ordinal"), "Month-Trunc": ("tmn", "qk", "quantitative")}
 
 
@@ -179,8 +190,8 @@ def text(*runs):
 
 
 def rule(element, *formats):
-    """formats: (attr, value) или (attr, value, поле, полка)."""
-    body = "".join(f"<format attr='{f[0]}'" + (" class='0'" if len(f) > 3 else "") + (f" field={q(f[2])}" if len(f) > 2 else "")
+    """formats: (attr, value), (attr, value, поле) или (attr, value, поле, полка[, номер оси])."""
+    body = "".join(f"<format attr='{f[0]}'" + (f" class='{f[4] if len(f) > 4 else 0}'" if len(f) > 3 else "") + (f" field={q(f[2])}" if len(f) > 2 else "")
                    + (f" scope='{f[3]}'" if len(f) > 3 else "") + f" value={q(f[1])}/>" for f in formats)
     return f"<style-rule element='{element}'>{body}</style-rule>"
 
@@ -199,7 +210,7 @@ def filters_xml():
     return "".join(
         f"<filter class='categorical' column='{full(dim(f, how))}' context='true' filter-group='{i}'>"
         f"<groupfilter function='level-members' level='{dim(f, how)[0]}' user:ui-enumeration='all' user:ui-marker='enumerate'/></filter>"
-        for i, (f, how, _) in enumerate(FILTERS, 2))
+        for i, (f, how) in enumerate(FILTERS, 2))
 
 
 def view_deps(caps, instances, param):
@@ -219,7 +230,7 @@ def merge(style):
 
 
 THEME = "".join([
-    rule("worksheet", ("color", WHITE), ("font-size", "10"), ("font-weight", "bold")), rule("table", ("background-color", PAGE)),
+    rule("worksheet", ("color", WHITE), ("font-size", "10"), ("font-weight", "bold")), rule("table", ("background-color", CLEAR)),
     rule("gridline", ("stroke-color", LINE)), rule("zeroline", ("stroke-color", LINE)),
     rule("header", ("color", WHITE)),
     rule("axis", ("tick-color", LINE), ("stroke-color", LINE)),
@@ -229,8 +240,8 @@ THEME = "".join([
 
 def sheet(name, title, measures, panes, dims=(), rows="", cols="", style="", sort=""):
     """measures: поля для расчёта, dims: определения измерений. Общие фильтры добавляются на каждый лист."""
-    flt = [dim(f, how) for f, how, _ in FILTERS]
-    caps = list(measures) + [f for f, _, _ in FILTERS]
+    flt = [dim(f, how) for f, how in FILTERS]
+    caps = list(measures) + [f for f, _ in FILTERS]
     slices = "".join(f"<column>{full(i)}</column>" for i in flt)
     return (f"<worksheet name={q(name)}><layout-options><title>{title}</title></layout-options><table><view>"
             + view_deps(caps, [instance(m) for m in measures] + list(dims) + flt, PARAM in title)
@@ -239,9 +250,9 @@ def sheet(name, title, measures, panes, dims=(), rows="", cols="", style="", sor
             f"<simple-id uuid='{uid('sheet/' + name)}'/></worksheet>")
 
 
-H1 = {"bold": "true", "fontsize": 14, "fontcolor": WHITE}
-SUB = {"bold": "true", "fontsize": 10, "fontcolor": MUTED}
-NAMECOL, VALCOL = {"fontcolor": TIP_NAME}, {"bold": "true", "fontcolor": TIP_VALUE}
+H1 = {**BOLD, "fontsize": 14, "fontcolor": WHITE}
+SUB = {**BOLD, "fontsize": 10, "fontcolor": MUTED}
+NAMECOL, VALCOL = {"fontcolor": TIP_NAME}, {**BOLD, "fontcolor": TIP_VALUE}
 METRIC = f"<{PARAM}>"
 BR = ("\n", {})
 
@@ -249,11 +260,12 @@ BR = ("\n", {})
 def number_sheet(name, caption, cap, size, color=WHITE):
     """Карточка с одним числом: подпись в заголовке листа, значение в тексте."""
     i = instance(cap)
-    look = {"bold": "true", "fontsize": size, "fontcolor": color, "fontalignment": 1}
-    return sheet(name, text((caption, {"bold": "true", "fontsize": 11, "fontcolor": WHITE, "fontalignment": 1})), [cap],
+    look = {**BOLD, "fontsize": size, "fontcolor": color, "fontalignment": 1}
+    return sheet(name, text((caption, {**BOLD, "fontsize": 11, "fontcolor": WHITE, "fontalignment": 1})), [cap],
                  pane("Text", [("text", i)], label=text((f"<{full(i)}>", look)),
                       tooltip=text((f"{caption}: ", NAMECOL), (f"<{full(i)}>", VALCOL)), formats=[("mark-labels-show", "true")]),
-                 style=rule("cell", ("text-align", "center"), ("vertical-align", "center"), ("font-size", str(size)), ("font-weight", "bold"), ("color", color)))
+                 style=rule("cell", ("text-align", "center"), ("vertical-align", "center"), ("font-size", str(size)), ("font-weight", "bold"), ("color", color),
+                            *([("text-format", KPI_FORMAT[cap], full(i))] if cap in KPI_FORMAT else [])))
 
 
 def tip(*pairs):
@@ -263,110 +275,134 @@ def tip(*pairs):
     return text(*runs)
 
 
-def gradient(metric):
-    colors = "".join(f"<color>{c}</color>" for c in RANK_GRADIENT)
-    return (f"<style-rule element='mark'><encoding attr='color' field='{full(metric)}' type='custom-interpolated'>"
-            f"<color-palette custom='true' name='' type='ordered-sequential'>{colors}</color-palette></encoding></style-rule>"
-            "<style-rule element='worksheet'><format attr='display-field-labels' scope='rows' value='false'/></style-rule>")
+def gradient(i, palette):
+    colors = "".join(f"<color>{c}</color>" for c in palette)
+    return (f"<style-rule element='mark'><encoding attr='color' field='{full(i)}' type='custom-interpolated'>"
+            f"<color-palette custom='true' name='' type='ordered-sequential'>{colors}</color-palette></encoding></style-rule>")
+
+
+def fold(i, scope, cls):
+    """Накладывает вторую ось на первую. Без fold='true' получаются два графика рядом."""
+    return (f"<style-rule element='axis'><encoding attr='space' class='{cls}' field='{full(i)}' field-type='quantitative' fold='true' "
+            f"scope='{scope}' type='space'/></style-rule>")
 
 
 def chart_sheets():
     month, src, camp = dim("ad_date", "Month-Trunc"), dim("source"), dim("campaign_name")
     spend, leads = instance("total_spend"), instance("total_leads")
-    metric, label = instance("Selected Metric"), instance("Selected Metric Label")
+    metric, label, rank = instance("Selected Metric"), instance("Selected Metric Label"), instance("Metric Rank")
     months = [("text-format", "*mmm yyyy", full(month))]
     no_date_title = ("title", "", full(month), "cols")
     tip_metric = (METRIC, label)
+    ranking_tip = tip(("Campaign", camp), tip_metric)
 
     yield sheet(
         SPEND_LEADS,
-        text(("Spend vs Leads Analysis", H1), BR, ("Spend", {**SUB, "bold": "true", "fontcolor": SPEND}), (" (bars) and ", SUB),
-             ("Leads", {**SUB, "bold": "true", "fontcolor": LEADS}), (" (line) by month", SUB)),
+        text(("Spend vs Leads Analysis", H1), BR, ("Spend", {**SUB, "fontcolor": SPEND}), (" (bars) and ", SUB),
+             ("Leads", {**SUB, "fontcolor": LEADS}), (" (line) by month", SUB)),
         ["total_spend", "total_leads"],
         pane("Automatic")
-        + pane("Bar", tooltip=tip(("Month", month), ("Spend", spend)), formats=[("mark-color", SPEND)], extra=f" id='1' y-axis-name='{full(spend)}'")
-        + pane("Line", tooltip=tip(("Month", month), ("Leads", leads)), formats=[("mark-color", LEADS)], extra=f" id='2' y-axis-name='{full(leads)}'"),
+        + pane("Bar", [("color", spend)], tooltip=tip(("Month", month), ("Spend", spend)), formats=[("size", "0.7"), ("has-stroke", "false")], extra=f" id='1' y-axis-name='{full(spend)}'")
+        + pane("Line", tooltip=tip(("Month", month), ("Leads", leads)), formats=[("mark-color", LEADS), ("size", "2"), ("mark-markers-mode", "all")], extra=f" id='2' y-axis-name='{full(leads)}'"),
         dims=[month], rows=f"({full(spend)} + {full(leads)})", cols=full(month),
-        # fold='true' накладывает вторую ось на первую, без него получаются два графика друг под другом
-        style=f"<style-rule element='axis'><encoding attr='space' class='0' field='{full(leads)}' field-type='quantitative' fold='true' "
-              "scope='rows' type='space'/></style-rule>"
+        style=fold(leads, "rows", 0) + gradient(spend, SPEND_GRADIENT)
         + rule("axis", ("title", "Spend", full(spend), "rows"), ("title", "Leads", full(leads), "rows"), no_date_title) + rule("label", *months))
 
     yield sheet(
-        TREND, text(("Metric Trend: ", H1), (METRIC, H1), BR, ("by month, Facebook and Google separately", SUB)),
+        TREND, text(("Metric Trend: ", H1), (METRIC, H1), BR, ("Facebook", {**SUB, "fontcolor": SOURCE_COLOR["Facebook"]}), (" and ", SUB),
+                    ("Google", {**SUB, "fontcolor": SOURCE_COLOR["Google"]}), (" by month. A gap means the metric has no value", SUB)),
         ["Selected Metric", "Selected Metric Label"],
-        pane("Line", [("color", src), ("text", label)], label=text((f"<{full(label)}>", {"bold": "true", "fontsize": 9, "fontcolor": WHITE})),
+        pane("Line", [("color", src), ("text", label)], label=text((f"<{full(label)}>", {**BOLD, "fontsize": 9, "fontcolor": WHITE})),
              tooltip=tip(("Month", month), ("Source", src), tip_metric),
-             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("mark-labels-mode", "line-ends"), ("mark-labels-line-first", "false"), ("mark-labels-line-last", "true")]),
+             formats=[("size", "2"), ("mark-markers-mode", "all"), ("mark-labels-show", "true"), ("mark-labels-cull", "true"),
+                      ("mark-labels-mode", "line-ends"), ("mark-labels-line-first", "false"), ("mark-labels-line-last", "true")]),
         dims=[month, src], rows=full(metric), cols=full(month),
         style=rule("axis", ("title", "Selected Metric", full(metric), "rows"), no_date_title) + rule("label", *months))
 
     yield sheet(
-        RANKING, text(("Campaign Ranking: ", H1), (METRIC, H1), BR, ("highest value first", SUB)),
-        ["Selected Metric", "Selected Metric Label"],
-        pane("Bar", [("color", metric), ("text", label)], label=text((f"<{full(label)}>", {"bold": "true", "fontsize": 10, "fontcolor": WHITE})), tooltip=tip(("Campaign", camp), tip_metric),
-             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "false")]),
-        dims=[camp], rows=full(camp), cols=full(metric),
-        style=rule("axis", ("title", "Selected Metric", full(metric), "cols")) + gradient(metric),
+        RANKING, text(("Campaign Ranking: ", H1), (METRIC, H1), BR, ("highest value first, color shows the place", SUB)),
+        ["Selected Metric", "Selected Metric Label", "Metric Rank"],
+        pane("Automatic")
+        + pane("Bar", [("color", rank)], tooltip=ranking_tip, formats=[("size", "0.45"), ("has-stroke", "false")], extra=f" id='1' x-axis-name='{full(metric)}'")
+        + pane("Circle", [("color", rank), ("text", label)], label=text((f"<{full(label)}>", {**BOLD, "fontsize": 11, "fontcolor": WHITE})),
+               tooltip=ranking_tip, extra=f" id='2' x-axis-name='{full(metric)}' x-index='1'",
+               formats=[("size", "1.6"), ("mark-labels-show", "true"), ("mark-labels-cull", "false")]),
+        dims=[camp], rows=full(camp), cols=f"({full(metric)} + {full(metric)})",
+        style=fold(metric, "cols", 1) + gradient(rank, RANK_GRADIENT)
+        + rule("axis", *[("display", "false", full(metric), "cols", c) for c in (0, 1)])
+        + "<style-rule element='worksheet'><format attr='display-field-labels' scope='rows' value='false'/></style-rule>",
         sort=f"<computed-sort column='{full(camp)}' direction='DESC' using='{full(metric)}'/>")
 
     yield sheet(
         SCATTER, text(("Campaign Efficiency Analysis: Spend vs ", H1), (METRIC, H1), BR,
-                      ("Point size = Leads. Click a campaign to filter Metric Trend and Spend vs Leads", SUB)),
+                      ("Facebook", {**SUB, "fontcolor": SOURCE_COLOR["Facebook"]}), (" and ", SUB), ("Google", {**SUB, "fontcolor": SOURCE_COLOR["Google"]}),
+                      (". Point size = Leads. Click a point to filter the charts above", SUB)),
         ["total_spend", "total_leads", "Selected Metric", "Selected Metric Label"],
         pane("Circle", [("color", src), ("size", leads), ("lod", camp), ("text", camp), ("tooltip", label)],
-             label=text((f"<{full(camp)}>", {"bold": "true", "fontsize": 9, "fontcolor": WHITE})),
+             label=text((f"<{full(camp)}>", {**BOLD, "fontsize": 9, "fontcolor": WHITE})),
              tooltip=tip(("Campaign", camp), ("Source", src), ("Spend", spend), tip_metric, ("Leads", leads)),
-             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("mark-transparency", "200"), ("has-stroke", "true"),
+             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("mark-transparency", "225"), ("has-stroke", "true"),
                       ("stroke-color", PAGE)]),
         dims=[src, camp], rows=full(metric), cols=full(spend),
-        style=rule("axis", ("title", "Spend", full(spend), "cols"), ("title", "Selected Metric", full(metric), "rows")))
+        style=f"<style-rule element='mark'><encoding attr='size' field='{full(leads)}' max-size='7' min-size='2' type='interpolated'/></style-rule>"
+        + rule("axis", ("title", "Spend", full(spend), "cols"), ("title", "Selected Metric", full(metric), "rows")))
 
 
 WIDTH, HEIGHT = 1300, 1060
+LEFT, INNER = 8, WIDTH - 16
+HEAD, CONTROLS, KPI_ROW, TOP, LOW = (8, 64), (72, 74), (146, 98), (244, 386), (630, 422)  # y и высота рядов
+
+
+def boxes():
+    """Место каждого листа в пикселях и цвет рамки. По этим же числам рисуется фоновая картинка."""
+    kpi, half = INNER / len(KPIS), INNER / 2
+    out = {f"KPI {n}": (LEFT + i * kpi, KPI_ROW[0], kpi, KPI_ROW[1], KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, _) in enumerate(KPIS)}
+    for name, col, (y, h), color in ((SPEND_LEADS, 0, TOP, "#d04bff"), (TREND, 1, TOP, "#1fb6ff"), (RANKING, 0, LOW, "#ff4fb0"), (SCATTER, 1, LOW, "#39ffb0")):
+        out[name] = (LEFT + col * half, y, half, h, color)
+    out[CORR_SHEET] = (LEFT + half - 214, TOP[0] + 10, 196, 66, "#ffe14d")
+    return out
 
 
 def dashboard():
     ids = iter(range(1, 1000))
+
     def zone(x, y, w, h, attrs="", inner="", *look):
         """Координаты в пикселях, в файле доли от 100000."""
         style = "".join(f"<format attr='{k}' value='{v}'/>" for k, v in look)
         return (f"<zone h='{round(h * 100000 / HEIGHT)}' id='{next(ids)}' w='{round(w * 100000 / WIDTH)}' "
                 f"x='{round(x * 100000 / WIDTH)}' y='{round(y * 100000 / HEIGHT)}'{attrs}>{inner}"
                 + (f"<zone-style>{style}</zone-style>" if style else "") + "</zone>")
-    card = [("border-color", LINE), ("border-style", "solid"), ("border-width", "1"), ("background-color", PAGE), ("margin", "4")]
-    plain = [("border-color", "#000000"), ("border-style", "none"), ("border-width", "0"), ("margin", "4")]
-    fit = "<layout-cache type-h='scalable' type-w='scalable'/>"
-    put = lambda name, *box, border=LINE: zone(*box, f" name={q(name)}", fit, ("border-color", border), *card[1:])
-    row = lambda x, y, w, h, inner, fixed="", even="": zone(x, y, w, h, f"{fixed} {even} param='horz' type-v2='layout-flow'", inner, *plain[:3], ("margin", "0"))
-    fixed = lambda px: f" fixed-size='{px}' is-fixed='true'"
-    small = {"fontsize": 9, "fontcolor": MUTED}
-    L, W = 8, WIDTH - 16
 
-    head = zone(L, 8, W, 60, fixed(60) + " forceUpdate='true' type-v2='text'",
-                text((" ".join(DASH.upper()).replace("   ", "     "), {"bold": "true", "fontsize": 20, "fontcolor": WHITE, "fontalignment": 1}), BR,
-                     ("Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {"bold": "true", "fontsize": 11, "fontcolor": MUTED, "fontalignment": 1})), *plain)
-    cell = W / (len(FILTERS) + 2)
-    controls = "".join(
-        zone(L + n * cell, 68, cell, 62, f" custom-title='true' mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'",
-             text((title, small)), *plain) for n, (f, how, title) in enumerate(FILTERS))
-    controls += zone(L + 5 * cell, 68, cell, 62, f" custom-title='true' mode='compact' param='{PARAM}' type-v2='paramctrl'", text(("Select Metric", small)), *plain)
-    controls += zone(L + 6 * cell, 68, cell, 62, f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'", "", *plain)
-    kpi = W / len(KPIS)
-    cards = "".join(put(f"KPI {n}", L + i * kpi, 130, kpi, 86, border=KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, _) in enumerate(KPIS))
-    top = put(SPEND_LEADS, L, 216, W / 2, 396) + put(TREND, L + W / 2, 216, W / 2, 396)
-    low = put(RANKING, L, 612, W / 2, 440) + put(SCATTER, L + W / 2, 612, W / 2, 440)
-    even = "layout-strategy-id='distribute-evenly'"
-    body = (head + row(L, 68, W, 62, controls, fixed(62), even) + row(L, 130, W, 86, cards, fixed(86), even)
-            + row(L, 216, W, 396, top, "", even) + row(L, 612, W, 440, low, "", even))
-    tree = zone(0, 0, WIDTH, HEIGHT, " type-v2='layout-basic'", zone(L, 8, W, HEIGHT - 16, " param='vert' type-v2='layout-flow'", body),
-                ("background-color", PAGE))
-    floating = put(CORR_SHEET, L + W / 2 - 204, 222, 194, 66)  # поверх графика Spend vs Leads
+    def plain(margin):
+        return [("border-color", "#000000"), ("border-style", "none"), ("border-width", "0"), ("margin", str(margin))]
 
-    flt = [dim(f, how) for f, how, _ in FILTERS]
-    dep = view_deps([f for f, _, _ in FILTERS], flt, True)
+    def put(name, margin):
+        return zone(*place[name][:4], f" name={q(name)}", "<layout-cache type-h='scalable' type-w='scalable'/>", *plain(margin))
+
+    def row(span, inner, fixed=False):
+        size = f" fixed-size='{span[1]}' is-fixed='true'" if fixed else ""
+        return zone(LEFT, span[0], INNER, span[1], f"{size} layout-strategy-id='distribute-evenly' param='horz' type-v2='layout-flow'", inner, *plain(0))
+
+    place = boxes()
+    center = {**BOLD, "fontalignment": 1}
+    head = zone(LEFT, HEAD[0], INNER, HEAD[1], f" fixed-size='{HEAD[1]}' is-fixed='true' forceUpdate='true' type-v2='text'",
+                text((" ".join(DASH.upper()).replace("   ", "     "), {**center, "fontsize": 20, "fontcolor": WHITE}), BR,
+                     ("Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {**center, "fontsize": 11, "fontcolor": MUTED})), *plain(4))
+    cell = INNER / (len(FILTERS) + 2)
+    kinds = [f" mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'" for f, how in FILTERS]
+    kinds += [f" mode='compact' param='{PARAM}' type-v2='paramctrl'", f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'"]
+    controls = "".join(zone(LEFT + n * cell, CONTROLS[0], cell, CONTROLS[1], k, "", *plain(4)) for n, k in enumerate(kinds))
+    body = (head + row(CONTROLS, controls, True) + row(KPI_ROW, "".join(put(f"KPI {n}", 9) for n, _ in KPIS), True)
+            + row(TOP, put(SPEND_LEADS, 14) + put(TREND, 14)) + row(LOW, put(RANKING, 14) + put(SCATTER, 14)))
+    # Порядок зон снизу вверх: картинка, прозрачные листы, корреляция поверх графика Spend vs Leads
+    base = zone(0, 0, WIDTH, HEIGHT, " type-v2='layout-basic'", "", ("background-color", PAGE))
+    picture = zone(0, 0, WIDTH, HEIGHT, f" is-centered='1' is-scaled='1' param='{PICTURE}' type-v2='bitmap'", "", *plain(0))
+    tree = base + picture + zone(LEFT, 8, INNER, HEIGHT - 16, " param='vert' type-v2='layout-flow'", body)
+    floating = put(CORR_SHEET, 6)
+
+    flt = [dim(f, how) for f, how in FILTERS]
+    dep = view_deps([f for f, _ in FILTERS], flt, True)
     look = "".join(rule(e, ("color", c), ("font-weight", "bold"), ("font-size", "10")) for e, c in (("quick-filter-title", WHITE), ("parameter-ctrl-title", WHITE), ("legend-title", WHITE), ("legend", WHITE)))
-    look += "".join(rule(e, ("color", WHITE), ("background-color", CONTROL)) for e in ("quick-filter", "parameter-ctrl"))
     look += rule("table", ("background-color", PAGE))
     return (f"<dashboard name={q(DASH)}><style>{look}</style><size maxheight='{HEIGHT}' maxwidth='{WIDTH}' minheight='{HEIGHT}' minwidth='{WIDTH}'/>"
             f"{dep}<zones>{tree}{floating}</zones><simple-id uuid='{uid('dashboard')}'/></dashboard>")
@@ -397,8 +433,8 @@ def dashboard_window(names):
 
 
 def build():
-    sheets = [number_sheet(f"KPI {n}", n, cap, 17, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
-    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 15))
+    sheets = [number_sheet(f"KPI {n}", n, cap, 22, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
+    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 18))
     sheets += chart_sheets()
     names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
     # Формат 18.1: в формате 26.3 Tableau Public 2026.3 отклоняет файл из-за внутренней схемы
@@ -440,6 +476,7 @@ def package(csv_path, out):
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr(os.path.splitext(os.path.basename(out))[0] + ".twb", build())
             z.write(hyper, HYPER)
+            z.write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "background.png"), PICTURE)
     return n
 
 
