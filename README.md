@@ -37,6 +37,7 @@ python checks/check_dataset.py dataset.csv --control control_totals.csv --expect
 
 - [`sql/`](sql): exploration, final dataset, control totals
 - [`checks/`](checks): quality gates and synthetic fixtures
+- [`tools/`](tools): generates a Tableau workbook with the data connection, calculated fields and metric parameter
 - [`docs/`](docs): [control system](docs/control-system.md), [requirements](docs/requirements-checklist.md), [risks](docs/risks.md) and the [route without AI](docs/manual-route.md) (in Russian)
 
 Database credentials and course data are not stored here. This is a final project for the GoIT Data Analytics course, built with the help of Claude.
