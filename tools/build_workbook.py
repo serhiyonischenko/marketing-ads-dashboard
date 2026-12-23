@@ -350,9 +350,10 @@ def chart_sheets():
                label=text((f"\u00a0\u00a0\u00a0\u00a0<{full(label)}>", {**BOLD, "fontsize": 11, "fontcolor": WHITE})),
                formats=[("size", "0.45"), ("has-stroke", "false"), ("mark-labels-show", "true"), ("mark-labels-cull", "false")], extra=f" id='1' x-axis-name='{full(metric)}'")
         + pane("Circle", [("color", rank), ("tooltip", label), ("tooltip", spend), ("tooltip", leads)], tooltip=ranking_tip, extra=f" id='2' x-axis-name='{full(metric)}' x-index='1'",
-               formats=[("size", "1.6"), ("mark-labels-show", "false")]),
+               formats=[("size", "1.1"), ("mark-labels-show", "false")]),
         dims=[camp], rows=full(camp), cols=f"({full(metric)} + {full(metric)})",
-        style=fold(metric, "cols", 1, same_scale=True) + gradient(rank, RANK_GRADIENT)
+        # постоянная высота строки: иначе при одной выбранной кампании полоса занимает весь график
+        style=fold(metric, "cols", 1, same_scale=True) + gradient(rank, RANK_GRADIENT) + rule("cell", ("height", "29", full(camp)))
         + rule("axis", *[("display", "false", full(metric), "cols", c) for c in (0, 1)])
         + "<style-rule element='worksheet'><format attr='display-field-labels' scope='rows' value='false'/></style-rule>",
         sort=f"<computed-sort column='{full(camp)}' direction='DESC' using='{full(metric)}'/>")
@@ -453,7 +454,7 @@ def window(name):
 
 
 def dashboard_window(names):
-    points = "".join(f"<viewpoint name={q(n)}><zoom type='entire-view'/></viewpoint>" for n in names)
+    points = "".join(f"<viewpoint name={q(n)}><zoom type='{'fit-width' if n == RANKING else 'entire-view'}'/></viewpoint>" for n in names)
     return (f"<window class='dashboard' maximized='true' name={q(DASH)}><viewpoints>{points}</viewpoints><active id='-1'/>"
             f"<simple-id uuid='{uid('window/dashboard')}'/></window>")
 
