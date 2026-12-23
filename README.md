@@ -2,7 +2,7 @@
 
 Facebook Ads and Google Ads performance: from raw PostgreSQL tables to an interactive Tableau Public dashboard, with automated quality checks between the steps.
 
-> **Status: in progress.** The SQL and the checks have been tested on synthetic data. The dashboard link and screenshots will be added after publication.
+**[Open the live dashboard on Tableau Public](https://public.tableau.com/views/MarketingPerformanceDashboard_17980244365930/MarketingPerformanceDashboard)**
 
 ## What it does
 
@@ -19,10 +19,10 @@ The project uses AI for drafting, so no result is accepted on trust. Every stage
 | [`check_dataset.py`](checks/check_dataset.py) | Lost or multiplied rows, truncated exports, undecoded UTM values, missing `COALESCE` |
 | [`compare_tableau.py`](checks/compare_tableau.py) | Dashboard numbers that differ from independently calculated ones |
 | [`lint_workbook.py`](checks/lint_workbook.py) | Wrong formulas, parameter default, filters, actions or hidden sheets inside a `.twb` or `.twbx` |
-| [`selftest.py`](checks/selftest.py) | Weak checks: it plants 32 known errors and confirms each one is caught |
+| [`selftest.py`](checks/selftest.py) | Weak checks: it plants 33 known errors and confirms each one is caught |
 | [Independent AI review](checks/reviewer_prompt.md) | Requirements that code cannot judge |
 
-`lint_workbook.py` has so far been tested only on a hand-made sample workbook, not on a real Tableau file.
+Automated checks see the structure of the workbook, not how it looks. The published version was therefore also checked by hand on the website: that is where a broken month filter and a card showing `####` were found and fixed ([review log](docs/review-log.md), in Russian).
 
 ## Run the checks
 
@@ -37,7 +37,7 @@ python checks/check_dataset.py dataset.csv --control control_totals.csv --expect
 
 - [`sql/`](sql): exploration, final dataset, control totals
 - [`checks/`](checks): quality gates and synthetic fixtures
-- [`tools/`](tools): generates a Tableau workbook with the data connection, calculated fields and metric parameter
+- [`tools/`](tools): generates the complete Tableau workbook: calculated fields, parameter, sheets, dashboard and background image
 - [`docs/`](docs): [control system](docs/control-system.md), [requirements](docs/requirements-checklist.md), [risks](docs/risks.md) and the [route without AI](docs/manual-route.md) (in Russian)
 
 Database credentials and course data are not stored here. This is a final project for the GoIT Data Analytics course, built with the help of Claude.
