@@ -2,7 +2,7 @@
 """Рисует фон дашборда: градиент, неоновые рамки карточек и фигуры в шапке. Данных на картинке нет.
 
   pip install pillow
-  python make_background.py        # перезаписывает background.png рядом со скриптом
+  python make_background.py        # перезаписывает background.png и correlation.png рядом со скриптом
 
 Размеры карточек берутся из build_workbook.boxes(), поэтому рамки совпадают с листами Tableau.
 """
@@ -76,12 +76,24 @@ def coins(d):
             d.ellipse([(x + 9) * S, (y - 3) * S, (x + 18) * S, (y + 1) * S], fill=mix((0, 0, 0), color, 0.35))
 
 
+def correlation():
+    """Карточка корреляции: вокруг рамки цвет листа Spend vs Leads, поверх которого она лежит."""
+    _, _, w, h, color = bw.boxes()[bw.CORR_SHEET]
+    img = Image.new("RGB", (round(w * S), round(h * S)), bw.card_fill(bw.SPEND_LEADS))
+    box = rounded((0, 0, w, h), 5)
+    halo = Image.new("RGB", img.size)
+    ImageDraw.Draw(halo).rounded_rectangle(box, 8 * S, outline=rgb(color), width=2 * S)
+    img = ImageChops.screen(img, halo.filter(ImageFilter.GaussianBlur(1.6 * S)))
+    ImageDraw.Draw(img).rounded_rectangle(box, 8 * S, fill=bw.card_fill(bw.CORR_SHEET), outline=rgb(color), width=round(1.6 * S))
+    return img
+
+
 def main():
     img = vertical((W, H), (13, 12, 34), (9, 14, 26))
     img = glow(img, [(80, 60, 230, "#8a2bff", 0.55), (1230, 90, 230, "#ff2ea6", 0.42), (650, 480, 300, "#0a4bff", 0.30),
                      (60, 860, 260, "#ff2ea6", 0.34), (1250, 900, 280, "#00b8a0", 0.34), (660, 1040, 220, "#ff8a1f", 0.20)])
     for name, (x, y, w, h, color) in bw.boxes().items():
-        if name == bw.CORR_SHEET:  # лежит поверх графика, её рамку рисует Tableau
+        if name == bw.CORR_SHEET:  # лежит поверх графика, для неё отдельная картинка
             continue
         small = name.startswith("KPI")
         box, radius = rounded((x, y, w, h), 5), (8 if small else 16) * S
@@ -93,8 +105,9 @@ def main():
         ImageDraw.Draw(core).rounded_rectangle([inner, inner, size[0] - 1 - inner, size[1] - 1 - inner], radius - inner, fill=255)
         img.paste(rgb(bw.card_fill(name)), (*box[:2], box[0] + size[0], box[1] + size[1]), core)
     img = neon(neon(img, equalizer, 4, 0.8), coins, 4, 0.6)
-    img.save(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "background.png"))
+    folder = os.path.dirname(os.path.abspath(__file__))
+    img.save(os.path.join(folder, "background.png"))
+    correlation().save(os.path.join(folder, "correlation.png"))
 
 
 if __name__ == "__main__":

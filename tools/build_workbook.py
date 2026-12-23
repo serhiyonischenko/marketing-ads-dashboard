@@ -22,7 +22,7 @@ from xml.sax.saxutils import escape, quoteattr as q
 DS, CONN, TABLE, OBJ = "federated.adsdataset", "hyper.adsdataset", "dataset.csv", "dataset.csv_1"
 PARAM = "[Parameters].[Parameter 1]"
 HYPER = "Data/Extracts/dataset.hyper"
-PICTURE = "Image/background.png"  # рисует tools/make_background.py
+PICTURE, CORR_FRAME = "Image/background.png", "Image/correlation.png"  # рисует tools/make_background.py
 NUM, DEC, PCT2, PCT4 = "n#,##0;-#,##0", "n#,##0.00;-#,##0.00", "p0.00%", "p0.0000%"
 RAW = [  # поле, тип, подпись, формат
     ("ad_date", "date", "Date", None), ("source", "string", "Source", None), ("campaign_name", "string", "Campaign", None),
@@ -397,7 +397,7 @@ def boxes():
     out = {f"KPI {n}": (LEFT + i * kpi, KPI_ROW[0], kpi, KPI_ROW[1], KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, _) in enumerate(KPIS)}
     for name, col, (y, h), color in ((SPEND_LEADS, 0, TOP, "#d04bff"), (TREND, 1, TOP, "#a594ff"), (RANKING, 0, LOW, "#ff4fb0"), (SCATTER, 1, LOW, "#39ffb0")):
         out[name] = (LEFT + col * half, y, half, h, color)
-    out[CORR_SHEET] = (LEFT + half - 286, TOP[0] + 10, 268, 86, "#ffe14d")
+    out[CORR_SHEET] = (LEFT + half - 286, TOP[0] + 8, 268, 92, "#ffe14d")
     return out
 
 
@@ -421,9 +421,8 @@ def dashboard():
     def plain(margin):
         return [("border-color", "#000000"), ("border-style", "none"), ("border-width", "0"), ("margin", str(margin))]
 
-    def put(name, margin, frame=None):
-        look = [("border-color", frame), ("border-style", "solid"), ("border-width", "2"), ("margin", str(margin))] if frame else plain(margin)
-        return zone(*place[name][:4], f" name={q(name)}", "<layout-cache type-h='scalable' type-w='scalable'/>", *look)
+    def put(name, margin):
+        return zone(*place[name][:4], f" name={q(name)}", "<layout-cache type-h='scalable' type-w='scalable'/>", *plain(margin))
 
     def row(span, inner, fixed=False):
         size = f" fixed-size='{span[1]}' is-fixed='true'" if fixed else ""
@@ -445,9 +444,13 @@ def dashboard():
             + row(TOP, put(SPEND_LEADS, 14) + put(TREND, 14), True) + row(LOW, put(RANKING, 14) + put(SCATTER, 14)))
     # Порядок зон снизу вверх: картинка, прозрачные листы, корреляция поверх графика Spend vs Leads
     base = zone(0, 0, WIDTH, HEIGHT, " type-v2='layout-basic'", "", ("background-color", PAGE))
-    picture = zone(0, 0, WIDTH, HEIGHT, f" is-centered='1' is-scaled='1' param='{PICTURE}' type-v2='bitmap'", "", *plain(0))
+    def bitmap(path, *box):
+        return zone(*box, f" is-centered='1' is-scaled='1' param='{path}' type-v2='bitmap'", "", *plain(0))
+
+    picture = bitmap(PICTURE, 0, 0, WIDTH, HEIGHT)
     tree = base + picture + zone(LEFT, 8, INNER, HEIGHT - 16, " param='vert' type-v2='layout-flow'", body)
-    floating = put(CORR_SHEET, 2, place[CORR_SHEET][4])  # рамка у зоны: картинку здесь закрывает график; запас по высоте: сайту нужно больше места, чем Tableau на компьютере
+    # Рамка корреляции отдельной картинкой: общий фон здесь закрыт графиком, а рамка самой зоны бывает только с прямыми углами
+    floating = bitmap(CORR_FRAME, *place[CORR_SHEET][:4]) + put(CORR_SHEET, 8)
 
     flt = [dim(f, how) for f, how in FILTERS]
     dep = view_deps([f for f, _ in FILTERS], flt, True)
@@ -527,7 +530,8 @@ def package(csv_path, out):
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr(os.path.splitext(os.path.basename(out))[0] + ".twb", build())
             z.write(hyper, HYPER)
-            z.write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "background.png"), PICTURE)
+            for inside in (PICTURE, CORR_FRAME):
+                z.write(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.path.basename(inside)), inside)
     return n
 
 
