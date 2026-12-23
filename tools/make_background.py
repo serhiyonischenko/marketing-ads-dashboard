@@ -14,7 +14,7 @@ import build_workbook as bw
 
 S = 2  # запас чёткости
 W, H = bw.WIDTH * S, bw.HEIGHT * S
-NEON = bw.KPI_COLOR
+NEON = ("#d04bff", "#ff4fb0", "#ff8a1f", "#ffe14d", "#39ffb0", "#1fb6ff")
 
 
 def rgb(c):

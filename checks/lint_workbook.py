@@ -93,6 +93,11 @@ def run(path):
     for n in CHARTS[1:]:
         if find(n):
             add("Selected Metric" not in text(find(n)), f"W22 {n}", "использует Selected Metric", "Selected Metric не используется")
+    for n in (CHARTS[1], CHARTS[3]):
+        if find(n):
+            rows = sheets[find(n)].findtext("table/rows") or ""
+            fmt = [c.get("default-format", "") for c in cols.values() if c.get("name", "[?]")[1:-1] in rows]
+            add(not any("%" in f for f in fmt), f"W28 ось {n}", "есть ось в процентах", "для CTR и ROMI ось покажет доли вместо процентов", "WARN")
     s = find(CHARTS[0])
     if s:
         t = (sheets[s].findtext("table/rows") or "")
