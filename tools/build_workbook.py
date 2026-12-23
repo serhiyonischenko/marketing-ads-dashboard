@@ -61,7 +61,7 @@ CALCS = [  # подпись, формула (ссылки на поля по п�
      "END", "string", None),
     ("Metric Rank", "RANK([Selected Metric])", "integer", None),  # цвет столбцов в рейтинге
 ]
-TABLE_CALC = {"Metric Rank": "<table-calc ordering-type='Rows'/>"}
+TABLE_CALC = {"Metric Rank": "<table-calc ordering-type='Columns'/>"}
 NAME = {c[0]: f"Calculation_{100 + i}" for i, c in enumerate(CALCS)}
 REMOTE_TYPE = {"date": 133, "string": 129, "integer": 20}
 AGG = {"date": "Year", "string": "Count", "integer": "Sum"}
@@ -155,8 +155,8 @@ WHITE, MUTED, LINE, PAGE = "#ffffff", "#e3e7f2", "#2a2f42", "#0f111a"
 TIP_NAME, TIP_VALUE = "#666666", "#191919"  # всплывающая подсказка остаётся на белом фоне
 SOURCE_COLOR = {"Facebook": "#1fb6ff", "Google": "#ff8a1f"}
 SPEND, LEADS = "#d04bff", "#39ffb0"
-RANK_GRADIENT = ("#c23dff", "#ff2ea6", "#ff5a4f", "#ff8a1f", "#ffe14d")  # от первого места к последнему
-SPEND_GRADIENT = ("#7a3dff", "#d04bff", "#ff2ea6", "#ff8a1f")  # от меньших трат к большим
+RANK_GRADIENT = ("#c23dff", "#ff2ea6", "#ff6b6b", "#ffe14d", "#39ffb0")  # от первого места к последнему
+SPEND_GRADIENT = ("#6a3dff", "#b84dff", "#ff2ea6", "#ff7ac6")  # от меньших трат к большим
 CLEAR = "#00000000"  # листы прозрачны, карточки нарисованы на фоновой картинке
 KPI_COLOR = ("#d04bff", "#ff4fb0", "#ff8a1f", "#ffe14d", "#39ffb0", "#1fb6ff")
 
@@ -230,7 +230,7 @@ def merge(style):
 
 
 THEME = "".join([
-    rule("worksheet", ("color", WHITE), ("font-size", "10"), ("font-weight", "bold")), rule("table", ("background-color", CLEAR)),
+    rule("worksheet", ("color", WHITE), ("font-size", "10"), ("font-weight", "bold"), ("show-null-value-warning", "false")), rule("table", ("background-color", CLEAR)),
     rule("gridline", ("stroke-color", LINE)), rule("zeroline", ("stroke-color", LINE)),
     rule("header", ("color", WHITE)),
     rule("axis", ("tick-color", LINE), ("stroke-color", LINE)),
@@ -323,10 +323,12 @@ def chart_sheets():
         RANKING, text(("Campaign Ranking: ", H1), (METRIC, H1), BR, ("highest value first, color shows the place", SUB)),
         ["Selected Metric", "Selected Metric Label", "Metric Rank"],
         pane("Automatic")
-        + pane("Bar", [("color", rank)], tooltip=ranking_tip, formats=[("size", "0.45"), ("has-stroke", "false")], extra=f" id='1' x-axis-name='{full(metric)}'")
-        + pane("Circle", [("color", rank), ("text", label)], label=text((f"<{full(label)}>", {**BOLD, "fontsize": 11, "fontcolor": WHITE})),
-               tooltip=ranking_tip, extra=f" id='2' x-axis-name='{full(metric)}' x-index='1'",
-               formats=[("size", "1.6"), ("mark-labels-show", "true"), ("mark-labels-cull", "false")]),
+        + pane("Bar", [("color", rank), ("text", label)], tooltip=ranking_tip,
+               # подпись у полосы, пробелы отодвигают её за круг
+               label=text((f"\u00a0\u00a0\u00a0\u00a0<{full(label)}>", {**BOLD, "fontsize": 11, "fontcolor": WHITE})),
+               formats=[("size", "0.45"), ("has-stroke", "false"), ("mark-labels-show", "true"), ("mark-labels-cull", "false")], extra=f" id='1' x-axis-name='{full(metric)}'")
+        + pane("Circle", [("color", rank)], tooltip=ranking_tip, extra=f" id='2' x-axis-name='{full(metric)}' x-index='1'",
+               formats=[("size", "1.6"), ("mark-labels-show", "false")]),
         dims=[camp], rows=full(camp), cols=f"({full(metric)} + {full(metric)})",
         style=fold(metric, "cols", 1) + gradient(rank, RANK_GRADIENT)
         + rule("axis", *[("display", "false", full(metric), "cols", c) for c in (0, 1)])
@@ -344,7 +346,7 @@ def chart_sheets():
              formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("size", "2.2"), ("mark-transparency", "225"), ("has-stroke", "true"),
                       ("stroke-color", PAGE)]),
         dims=[src, camp], rows=full(metric), cols=full(spend),
-        style=f"<style-rule element='mark'><encoding attr='size' field='{full(leads)}' max-size='1' min-size='0.12' type='rangesize'/></style-rule>"
+        style=f"<style-rule element='mark'><encoding attr='size' field='{full(leads)}' max-size='1' min-size='0.25' type='rangesize'/></style-rule>"
         + rule("axis", ("title", "Spend", full(spend), "cols"), ("title", "Selected Metric", full(metric), "rows")))
 
 
@@ -392,8 +394,8 @@ def dashboard():
     kinds = [f" mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'" for f, how in FILTERS]
     kinds += [f" mode='compact' param='{PARAM}' type-v2='paramctrl'", f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'"]
     controls = "".join(zone(LEFT + n * cell, CONTROLS[0], cell, CONTROLS[1], k, "", *plain(4)) for n, k in enumerate(kinds))
-    body = (head + row(CONTROLS, controls, True) + row(KPI_ROW, "".join(put(f"KPI {n}", 9) for n, _ in KPIS), True)
-            + row(TOP, put(SPEND_LEADS, 14) + put(TREND, 14)) + row(LOW, put(RANKING, 14) + put(SCATTER, 14)))
+    body = (head + row(CONTROLS, controls, True) + row(KPI_ROW, "".join(put(f"KPI {n}", 6) for n, _ in KPIS), True)
+            + row(TOP, put(SPEND_LEADS, 14) + put(TREND, 14), True) + row(LOW, put(RANKING, 14) + put(SCATTER, 14)))
     # Порядок зон снизу вверх: картинка, прозрачные листы, корреляция поверх графика Spend vs Leads
     base = zone(0, 0, WIDTH, HEIGHT, " type-v2='layout-basic'", "", ("background-color", PAGE))
     picture = zone(0, 0, WIDTH, HEIGHT, f" is-centered='1' is-scaled='1' param='{PICTURE}' type-v2='bitmap'", "", *plain(0))
@@ -403,7 +405,6 @@ def dashboard():
     flt = [dim(f, how) for f, how in FILTERS]
     dep = view_deps([f for f, _ in FILTERS], flt, True)
     look = "".join(rule(e, ("color", c), ("font-weight", "bold"), ("font-size", "10")) for e, c in (("quick-filter-title", WHITE), ("parameter-ctrl-title", WHITE), ("legend-title", WHITE), ("legend", WHITE)))
-    look += rule("table", ("background-color", PAGE))
     return (f"<dashboard name={q(DASH)}><style>{look}</style><size maxheight='{HEIGHT}' maxwidth='{WIDTH}' minheight='{HEIGHT}' minwidth='{WIDTH}'/>"
             f"{dep}<zones>{tree}{floating}</zones><simple-id uuid='{uid('dashboard')}'/></dashboard>")
 
@@ -433,7 +434,7 @@ def dashboard_window(names):
 
 
 def build():
-    sheets = [number_sheet(f"KPI {n}", n, cap, 22, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
+    sheets = [number_sheet(f"KPI {n}", n, cap, 17, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
     sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 18))
     sheets += chart_sheets()
     names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
