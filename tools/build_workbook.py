@@ -396,7 +396,7 @@ def build():
     names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
     # Формат 18.1: в формате 26.3 Tableau Public 2026.3 отклоняет файл из-за внутренней схемы
     features = ("AnimationOnByDefault", "MarkAnimation", "ObjectModelEncapsulateLegacy", "ObjectModelTableType",
-                "SchemaViewerObjectModel", "SetMembershipControl", "SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers")
+                "SchemaViewerObjectModel", "SetMembershipControl", "SheetIdentifierTracking", "SortTagCleanup", "WindowsPersistSimpleIdentifiers")
     return ("<?xml version='1.0' encoding='utf-8' ?>\n"
             "<workbook original-version='18.1' source-build='2026.3.0 (20263.26.1120.1648)' source-platform='win' version='18.1' locale='en_US' "
             "xmlns:user='http://www.tableausoftware.com/xml/user'>\n"
