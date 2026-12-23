@@ -23,7 +23,7 @@ FORMULAS = {
 PERCENT = ["CTR", "ROMI", "Clicks to Leads Conversion", "Reach to Leads Conversion"]
 CHARTS = ["Spend vs Leads Analysis", "Metric Trend", "Campaign Ranking", "Campaign Efficiency Analysis"]
 KPIS = ["Spend", "Impressions", "Clicks", "Leads", "CTR", "CPC", "CPL", "CPM", "ROMI"]
-FILTERS = {"период дат": ["ad_date"], "source": ["source"], "campaign_name": ["campaign_name"],
+FILTERS = {"период дат": ["ad_date", "month"], "source": ["source"], "campaign_name": ["campaign_name"],
            "adset_name": ["adset_name", "audience_segment"], "utm_campaign": ["utm_campaign"]}
 
 
@@ -44,6 +44,8 @@ def run(path):
         cap = c.get("caption") or c.get("name", "").strip("[]")
         names[c.get("name", "").strip("[]")] = cap
         cols[norm(cap)] = c
+    # На листах вычисляемое поле записано как [none:Calculation_123:ok]
+    names.update({f"none:{n}:{kind}": cap for n, cap in list(names.items()) if n.startswith("Calculation_") for kind in ("ok", "nk", "qk")})
     human = lambda s: re.sub(r"\[([^\[\]]+)\]", lambda m: f"[{names.get(m[1], m[1])}]", s or "")
 
     def formula(n):

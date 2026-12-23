@@ -70,7 +70,10 @@ CALCS = [  # подпись, формула (ссылки на поля по п�
      "ELSEIF [corr leads spend] >= 0.4 THEN 'Moderate link: more spend, more leads'\n"
      "ELSEIF [corr leads spend] > -0.4 THEN 'Weak link: spend does not explain leads'\n"
      "ELSE 'Inverse link: more spend, fewer leads' END", "string", None),
+    # Обычное поле, а не Month(Date): в Tableau Public на сайте общий фильтр по производной дате действовал только на один лист
+    ("Month", "DATE(DATETRUNC('month', [ad_date]))", "date", "*mmmm yyyy"),
 ]
+DIMENSIONS = {"Month"}
 TABLE_CALC = {"Metric Rank": "<table-calc ordering-type='Columns'/>"}
 NAME = {c[0]: f"Calculation_{100 + i}" for i, c in enumerate(CALCS)}
 REMOTE_TYPE = {"date": 133, "string": 129, "integer": 20}
@@ -108,8 +111,11 @@ def calc_column(cap):
     _, f, t, fmt = next(c for c in CALCS if c[0] == cap)
     kind = "nominal" if t == "string" else "quantitative"
     text = q(formula(f), {"\n": "&#10;"})
+    role = "measure"
+    if cap in DIMENSIONS:
+        role, kind = "dimension", "ordinal"
     return (f"<column caption={q(cap)} datatype='{t}'{opt('default-format', fmt)} name='[{NAME[cap]}]' "
-            f"role='measure' type='{kind}'><calculation class='tableau' formula={text}>{TABLE_CALC.get(cap, '')}</calculation></column>")
+            f"role='{role}' type='{kind}'><calculation class='tableau' formula={text}>{TABLE_CALC.get(cap, '')}</calculation></column>")
 
 
 def datasource():
@@ -177,13 +183,15 @@ SCATTER, TREND, SPEND_LEADS, RANKING, CORR_SHEET = (
     "Campaign Efficiency Analysis", "Metric Trend", "Spend vs Leads Analysis", "Campaign Ranking", "Correlation")
 KPIS = [("Spend", "total_spend"), ("Impressions", "total_impressions"), ("Clicks", "total_clicks"), ("Leads", "total_leads")]
 KPIS += [(m, m) for m in ("CTR", "CPC", "CPL", "CPM", "ROMI")]
-FILTERS = [("ad_date", "MY"), ("source", "None"), ("campaign_name", "None"), ("adset_name", "None"), ("utm_campaign", "None")]  # поле, derivation
-DERIVED = {"None": ("none", "nk", "nominal"), "MY": ("my", "ok", "ordinal"), "Month-Trunc": ("tmn", "qk", "quantitative")}
+FILTERS = [("Month", "None"), ("source", "None"), ("campaign_name", "None"), ("adset_name", "None"), ("utm_campaign", "None")]  # поле, derivation
+DERIVED = {"None": ("none", "nk", "nominal"), "Month-Trunc": ("tmn", "qk", "quantitative")}
 
 
 def dim(field, how="None"):
-    """Имя и определение измерения на листе: как есть, месяц с годом (MY) или начало месяца."""
+    """Имя и определение измерения на листе: как есть или начало месяца."""
     short, suffix, kind = DERIVED[how]
+    if field in DIMENSIONS:
+        field, suffix, kind = NAME[field], "ok", "ordinal"
     ref = f"[{short}:{field}:{suffix}]"
     return ref, f"<column-instance column='[{field}]' derivation='{how}' name='{ref}' pivot='key' type='{kind}'/>"
 
