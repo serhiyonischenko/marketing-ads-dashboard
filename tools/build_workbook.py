@@ -429,7 +429,7 @@ def dashboard():
     base = zone(0, 0, WIDTH, HEIGHT, " type-v2='layout-basic'", "", ("background-color", PAGE))
     picture = zone(0, 0, WIDTH, HEIGHT, f" is-centered='1' is-scaled='1' param='{PICTURE}' type-v2='bitmap'", "", *plain(0))
     tree = base + picture + zone(LEFT, 8, INNER, HEIGHT - 16, " param='vert' type-v2='layout-flow'", body)
-    floating = put(CORR_SHEET, 6)
+    floating = put(CORR_SHEET, 2)  # запас по высоте: сайту нужно больше места, чем Tableau на компьютере
 
     flt = [dim(f, how) for f, how in FILTERS]
     dep = view_deps([f for f, _ in FILTERS], flt, True)
