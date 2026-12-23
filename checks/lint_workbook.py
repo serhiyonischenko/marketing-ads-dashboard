@@ -98,6 +98,8 @@ def run(path):
         t = (sheets[s].findtext("table/rows") or "")
         t = human(t).lower()
         add(not ("spend" in t and "leads" in t), "W23 Dual Axis", "Spend и Leads на осях", "на Rows нет обеих мер")
+        fold = [e for e in sheets[s].iter("encoding") if e.get("fold") == "true"]
+        add(not fold, "W23 оси совмещены", "да", "оси не наложены: получатся два графика друг под другом")
     s = find("Metric Trend")
     if s:
         add("source" not in text(s), "W24 Metric Trend", "есть source", "нет разделения Facebook и Google")
@@ -147,7 +149,7 @@ def run(path):
     if not acts:
         res.append(("FAIL", "W40 action", "нет Filter Action от Campaign Efficiency Analysis"))
     for a in acts:
-        raw = human(unquote(unquote(ET.tostring(a, encoding="unicode"))))
+        raw = unquote(unquote(ET.tostring(a, encoding="unicode")))
         add("campaign_name" not in raw, "W41 action поле", "campaign_name", "Selected Fields не связаны по campaign_name")
         excl = norm(next((p.get("value") for p in a.iter("param") if p.get("name") == "exclude"), ""))
         lost = [n for n in (CHARTS[0], CHARTS[1]) if norm(n) in excl]

@@ -121,6 +121,7 @@ expect("нет сортировки", book("direction='DESC'", "direction='ASC'"
 expect("нет фильтра utm на дашборде", book(f"param='{utm}' type-v2='filter'", f"param='{utm}' type-v2='text'"), "W32")
 expect("фильтр utm действует не на все листы", on_sheet("Metric Trend", f"<filter class='categorical' column='{utm}'", "<filter class='categorical' column='x'"), "W34")
 expect("на листе отдельный фильтр source", on_sheet("Metric Trend", "filter-group='3'", "filter-group='9'"), "W35")
+expect("оси Spend и Leads не наложены", book(" fold='true'"), "W23 оси")
 expect("параметр не показан", book("type-v2='paramctrl'", "type-v2='text'"), "W33")
 expect("action без campaign_name", book("%5Bcampaign_name%5D~s0=&lt;[campaign_name]", "%5Bsource%5D~s0=&lt;[source]"), "W41")
 expect("action не действует на Metric Trend", book("Correlation,Campaign Ranking", "Correlation,Metric Trend,Campaign Ranking"), "W42")

@@ -19,7 +19,7 @@ The project uses AI for drafting, so no result is accepted on trust. Every stage
 | [`check_dataset.py`](checks/check_dataset.py) | Lost or multiplied rows, truncated exports, undecoded UTM values, missing `COALESCE` |
 | [`compare_tableau.py`](checks/compare_tableau.py) | Dashboard numbers that differ from independently calculated ones |
 | [`lint_workbook.py`](checks/lint_workbook.py) | Wrong formulas, parameter default, filters, actions or hidden sheets inside a `.twb` or `.twbx` |
-| [`selftest.py`](checks/selftest.py) | Weak checks: it plants 31 known errors and confirms each one is caught |
+| [`selftest.py`](checks/selftest.py) | Weak checks: it plants 32 known errors and confirms each one is caught |
 | [Independent AI review](checks/reviewer_prompt.md) | Requirements that code cannot judge |
 
 `lint_workbook.py` has so far been tested only on a hand-made sample workbook, not on a real Tableau file.
