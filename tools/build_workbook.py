@@ -265,7 +265,7 @@ def sheet(name, title, measures, panes, dims=(), rows="", cols="", style="", sor
     return (f"<worksheet name={q(name)}><layout-options><title>{title}</title></layout-options><table><view>"
             + view_deps(caps, [instance(m) for m in measures] + list(dims) + flt, PARAM in title)
             + f"{filters_xml()}{sort}<slices>{slices}</slices><aggregation value='true'/></view>"
-            f"<style>{merge(style + THEME + rule('table', ('background-color', card_fill(name))))}</style><panes>{panes}</panes><rows>{rows}</rows><cols>{cols}</cols></table>"
+            f"<style>{merge(style + THEME + ''.join(rule(e, ('background-color', card_fill(name))) for e in ('table', 'title')))}</style><panes>{panes}</panes><rows>{rows}</rows><cols>{cols}</cols></table>"
             f"<simple-id uuid='{uid('sheet/' + name)}'/></worksheet>")
 
 
@@ -422,7 +422,7 @@ def dashboard():
         return [("border-color", "#000000"), ("border-style", "none"), ("border-width", "0"), ("margin", str(margin))]
 
     def put(name, margin):
-        return zone(*place[name][:4], f" name={q(name)}", "<layout-cache type-h='scalable' type-w='scalable'/>", *plain(margin))
+        return zone(*place[name][:4], f" name={q(name)}", "<layout-cache type-h='scalable' type-w='scalable'/>", ("background-color", card_fill(name)), *plain(margin))
 
     def row(span, inner, fixed=False):
         size = f" fixed-size='{span[1]}' is-fixed='true'" if fixed else ""
@@ -430,12 +430,11 @@ def dashboard():
 
     place = boxes()
     center = {**BOLD, "fontalignment": 1}
-    # Две отдельные зоны: в одной Tableau Public выравнивает вторую строку влево. Вместе на 8 px выше HEAD,
-    # иначе всё под шапкой сдвигается вверх относительно рамок на картинке
-    head = "".join(zone(LEFT, y, INNER, h, f" fixed-size='{size}' is-fixed='true' forceUpdate='true' type-v2='text'", text((words, {**center, **look})), *plain(0))
-                   for y, h, size, words, look in (
-                       (HEAD[0], 40, 40, " ".join(DASH.upper()).replace("   ", "     "), {"fontsize": 20, "fontcolor": WHITE}),
-                       (HEAD[0] + 40, HEAD[1] - 40, HEAD[1] - 32, "Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {"fontsize": 11, "fontcolor": MUTED})))
+    # Две отдельные зоны: в одной Tableau Public выравнивает вторую строку влево.
+    head = "".join(zone(LEFT, y, INNER, h, f" fixed-size='{h}' is-fixed='true' forceUpdate='true' type-v2='text'", text((words, {**center, **look})), *plain(0))
+                   for y, h, words, look in (
+                       (HEAD[0], 40, " ".join(DASH.upper()).replace("   ", "     "), {"fontsize": 20, "fontcolor": WHITE}),
+                       (HEAD[0] + 40, HEAD[1] - 40, "Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {"fontsize": 11, "fontcolor": MUTED})))
     cell = INNER / (len(FILTERS) + 2)
     kinds = [f" mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'" for f, how in FILTERS]
     kinds += [f" mode='compact' param='{PARAM}' type-v2='paramctrl'", f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'"]
