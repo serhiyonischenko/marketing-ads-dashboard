@@ -341,10 +341,10 @@ def chart_sheets():
         pane("Circle", [("color", src), ("size", leads), ("lod", camp), ("text", camp), ("tooltip", label)],
              label=text((f"<{full(camp)}>", {**BOLD, "fontsize": 9, "fontcolor": WHITE})),
              tooltip=tip(("Campaign", camp), ("Source", src), ("Spend", spend), tip_metric, ("Leads", leads)),
-             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("mark-transparency", "225"), ("has-stroke", "true"),
+             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("size", "2.2"), ("mark-transparency", "225"), ("has-stroke", "true"),
                       ("stroke-color", PAGE)]),
         dims=[src, camp], rows=full(metric), cols=full(spend),
-        style=f"<style-rule element='mark'><encoding attr='size' field='{full(leads)}' max-size='7' min-size='2' type='interpolated'/></style-rule>"
+        style=f"<style-rule element='mark'><encoding attr='size' field='{full(leads)}' max-size='1' min-size='0.12' type='rangesize'/></style-rule>"
         + rule("axis", ("title", "Spend", full(spend), "cols"), ("title", "Selected Metric", full(metric), "rows")))
 
 
