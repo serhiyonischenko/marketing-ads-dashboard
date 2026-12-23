@@ -65,7 +65,8 @@ CALCS = [  # подпись, формула (ссылки на поля по п�
     # Одна ось не умеет показывать и деньги, и проценты, поэтому у каждого вида метрик своя ось с нужным форматом
     ("Selected Metric (number)", f"IF {PARAM} = 'CPC' OR {PARAM} = 'CPL' THEN [Selected Metric] END", "real", None),
     ("Selected Metric (percent)", f"IF {PARAM} <> 'CPC' AND {PARAM} <> 'CPL' THEN [Selected Metric] END", "real", "p0.0##%"),
-    ("Correlation Answer", "IF ISNULL([corr leads spend]) THEN 'Not enough months'\n"
+    # По двум месяцам корреляция всегда ровно 1 или -1, вывод делать нельзя
+    ("Correlation Answer", "IF ISNULL([corr leads spend]) OR COUNTD(DATETRUNC('month', [ad_date])) < 3 THEN 'Not enough months'\n"
      "ELSEIF [corr leads spend] >= 0.7 THEN 'Strong link: more spend, more leads'\n"
      "ELSEIF [corr leads spend] >= 0.4 THEN 'Moderate link: more spend, more leads'\n"
      "ELSEIF [corr leads spend] > -0.4 THEN 'Weak link: spend does not explain leads'\n"
