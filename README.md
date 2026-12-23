@@ -4,11 +4,17 @@ Facebook Ads and Google Ads performance: from raw PostgreSQL tables to an intera
 
 **[Open the live dashboard on Tableau Public](https://public.tableau.com/views/MarketingPerformanceDashboard_17980244365930/MarketingPerformanceDashboard)**
 
+![Marketing Performance Dashboard](docs/screenshots/dashboard.png)
+
 ## What it does
 
 1. **SQL** joins the Facebook tables with their lookups, combines them with Google Ads, cleans and decodes `utm_campaign`, and aggregates spend, impressions, reach, clicks, leads and value.
 2. **Python checks** compare the exported dataset with control totals taken separately from the raw tables.
 3. **Tableau** shows KPI cards, Spend vs Leads with correlation, metric trend, campaign ranking and campaign efficiency, with a metric switcher and cross-filtering.
+
+Clicking a campaign on the scatter plot filters the two charts above it:
+
+![Dashboard after clicking the Lookalike campaign](docs/screenshots/click.png)
 
 ## Quality gates
 
