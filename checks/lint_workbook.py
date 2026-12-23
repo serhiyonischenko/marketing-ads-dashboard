@@ -148,6 +148,8 @@ def run(path):
         lost = sorted(s for s, g in own.items() if g is None)
         add(lost, f"W34 охват фильтра {label}", "все листы дашборда", f"не действует на: {lost}")
         add(len({g for g in own.values() if g}) > 1, f"W35 общий фильтр {label}", "один на все листы", "на листах разные фильтры")
+    second = sorted({c for s in on_dash for c, g in groups(s) if g == "2"})
+    add(second, "W37 номер общего фильтра", "группы 2 нет", f"filter-group 2, на сайте подействует только на один лист: {second}")
     for s in corr_sheet:
         loose = [f.get("column") for f in sheets[s].iter("filter") if f.get("context") != "true"]
         add(loose, "W36 корреляция и фильтры", "фильтры в контексте", f"FIXED не учтёт фильтры вне контекста: {human(str(loose))}", "WARN")

@@ -71,7 +71,7 @@ CALCS = [  # подпись, формула (ссылки на поля по п�
      "ELSEIF [corr leads spend] >= 0.4 THEN 'Moderate link: more spend, more leads'\n"
      "ELSEIF [corr leads spend] > -0.4 THEN 'Weak link: spend does not explain leads'\n"
      "ELSE 'Inverse link: more spend, fewer leads' END", "string", None),
-    # Обычное поле, а не Month(Date): в Tableau Public на сайте общий фильтр по производной дате действовал только на один лист
+    # Для фильтра по месяцам: понятное имя вместо «Month, Year of Date»
     ("Month", "DATE(DATETRUNC('month', [ad_date]))", "date", "*mmmm yyyy"),
 ]
 DIMENSIONS = {"Month"}
@@ -225,11 +225,12 @@ def pane(mark, encodings=(), label="", tooltip="", formats=(), extra="", sizing=
 
 
 def filters_xml():
-    """Общие фильтры. context='true': иначе FIXED в monthly_spend и monthly_leads их не учтёт и корреляция не изменится."""
+    """Общие фильтры. context='true': иначе FIXED в monthly_spend и monthly_leads их не учтёт и корреляция не изменится.
+    Номера с 3: у фильтра с filter-group 2 Tableau теряет имя источника, и на сайте он действует только на один лист."""
     return "".join(
         f"<filter class='categorical' column='{full(dim(f, how))}' context='true' filter-group='{i}'>"
         f"<groupfilter function='level-members' level='{dim(f, how)[0]}' user:ui-enumeration='all' user:ui-marker='enumerate'/></filter>"
-        for i, (f, how) in enumerate(FILTERS, 2))
+        for i, (f, how) in enumerate(FILTERS, 3))
 
 
 def view_deps(caps, instances, param):
