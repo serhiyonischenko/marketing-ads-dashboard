@@ -471,16 +471,21 @@ def action(names):
             f"<command command='tsc:tsl-filter'><param name='exclude' value={q(others)}/><param name='target' value={q(DASH)}/></command></action></actions>")
 
 
+def fit(name):
+    """Лист занимает всё место и на дашборде, и на своей вкладке. В рейтинге высота строк задана, поэтому только ширина."""
+    return f"<zoom type='{'fit-width' if name == RANKING else 'entire-view'}'/>"
+
+
 def window(name):
     top = "".join(f"<strip size='2147483647'><card type='{t}'/></strip>" for t in ("columns", "rows", "title"))
     return (f"<window class='worksheet' name={q(name)}><cards>"
             "<edge name='left'><strip size='160'><card type='pages'/><card type='filters'/><card type='marks'/></strip></edge>"
             f"<edge name='top'>{top}</edge><edge name='right'><strip size='200'><card param='{PARAM}' type='parameter'/></strip></edge>"
-            f"</cards><simple-id uuid='{uid('window/' + name)}'/></window>")
+            f"</cards><viewpoint>{fit(name)}</viewpoint><simple-id uuid='{uid('window/' + name)}'/></window>")
 
 
 def dashboard_window(names):
-    points = "".join(f"<viewpoint name={q(n)}><zoom type='{'fit-width' if n == RANKING else 'entire-view'}'/></viewpoint>" for n in names)
+    points = "".join(f"<viewpoint name={q(n)}>{fit(n)}</viewpoint>" for n in names)
     return (f"<window class='dashboard' maximized='true' name={q(DASH)}><viewpoints>{points}</viewpoints><active id='-1'/>"
             f"<simple-id uuid='{uid('window/dashboard')}'/></window>")
 
