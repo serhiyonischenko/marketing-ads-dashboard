@@ -273,7 +273,7 @@ def number_sheet(name, caption, cap, size, color=WHITE, note=None, hint=""):
     look = {**BOLD, "fontsize": size, "fontcolor": color, "fontalignment": 1}
     return sheet(name, text((caption, {**BOLD, "fontsize": 11, "fontcolor": WHITE, "fontalignment": 1})), [cap] + ([note] if note else []),
                  pane("Text", [("text", i)] + ([("text", instance(note))] if note else []),
-                      label=text((f"<{full(i)}>", look), *([BR, (f"<{full(instance(note))}>", {**look, "fontsize": 9})] if note else [])),
+                      label=text((f"<{full(i)}>", look), *([BR, (f"<{full(instance(note))}>", {**look, "fontsize": 8})] if note else [])),
                       tooltip=text((f"{caption}: ", NAMECOL), (f"<{full(i)}>", VALCOL), *([BR, (hint, NAMECOL)] if hint else [])), formats=[("mark-labels-show", "true")]),
                  style=rule("cell", ("text-align", "center"), ("vertical-align", "center"), ("font-size", str(size)), ("font-weight", "bold"), ("color", color)))
 
@@ -307,6 +307,8 @@ def chart_sheets():
     two_axes = f"({full(money)} + {full(share)})"
     axis_ids = [f" id='{n}' y-axis-name='{full(i)}'" for n, i in ((1, money), (2, share))]
     no_metric_title = [("title", "", full(i), "rows") for i in (money, share)]
+    # Третья часть формата прячет ноль: на неиспользуемой оси он единственная подпись
+    axis_formats = [("text-format", '*#,##0;-#,##0;" "', full(money)), ("text-format", '*0.0##%;-0.0##%;" "', full(share))]
     metric_fields = ["Selected Metric", "Selected Metric Label", "Selected Metric (number)", "Selected Metric (percent)"]
     tip_metric = (METRIC, label)
     ranking_tip = tip(("Campaign", camp), tip_metric, ("Spend", spend), ("Leads", leads))
@@ -337,7 +339,7 @@ def chart_sheets():
                  formats=[("size", "2"), ("mark-markers-mode", "all"), ("mark-labels-show", "true"), ("mark-labels-cull", "true"),
                           ("mark-labels-mode", "line-ends"), ("mark-labels-line-first", "false"), ("mark-labels-line-last", "true")]) for axis in axis_ids),
         dims=[month, src], rows=two_axes, cols=full(month),
-        style=fold(share, "rows", 0) + rule("axis", *no_metric_title, no_date_title) + rule("label", *months))
+        style=fold(share, "rows", 0) + rule("axis", *no_metric_title, no_date_title) + rule("label", *months, *axis_formats))
 
     yield sheet(
         RANKING, text(("Campaign Ranking: ", H1), (METRIC, H1), BR, ("Highest value first. For CPL and CPC high means expensive", SUB)),
@@ -368,7 +370,7 @@ def chart_sheets():
                           ("has-stroke", "true"), ("stroke-color", PAGE)]) for axis in axis_ids),
         dims=[src, camp], rows=two_axes, cols=full(spend),
         style=f"<style-rule element='mark'><encoding attr='size' field='{full(leads)}' max-size='1' min-size='0.25' type='rangesize'/></style-rule>"
-        + fold(share, "rows", 0) + rule("axis", ("title", "Spend", full(spend), "cols"), *no_metric_title))
+        + fold(share, "rows", 0) + rule("axis", ("title", "Spend", full(spend), "cols"), *no_metric_title) + rule("label", *axis_formats))
 
 
 WIDTH, HEIGHT = 1300, 1060
@@ -458,7 +460,7 @@ def dashboard_window(names):
 
 def build():
     sheets = [number_sheet(f"KPI {n}", n, cap, 15, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
-    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 16, note="Correlation Answer",
+    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 13, note="Correlation Answer",
                                hint="Reacts to the filters, not to a click on a point. Correlation does not prove the cause."))
     sheets += chart_sheets()
     names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
