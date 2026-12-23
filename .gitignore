@@ -1,0 +1,10 @@
+# data and secrets never go to the repository
+/data/
+/dataset.csv
+/control_totals.csv
+/expected.csv
+/tableau_readings.csv
+.env
+pgpass*
+__pycache__/
+.DS_Store

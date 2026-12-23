@@ -1,0 +1,307 @@
+ad_date,source,campaign_name,adset_name,utm_campaign,total_spend,total_impressions,total_reach,total_clicks,total_leads,total_value
+2023-11-01,Facebook,Brand,Narrow,,1137,20911,15577,337,7,1771
+2023-11-01,Google,Search,Generic,,791,9613,7331,229,5,1073
+2023-11-02,Facebook,Promo,Broad,курс,1274,21822,16154,374,14,2042
+2023-11-02,Google,Brand,Generic,brand,882,10226,7662,258,10,1246
+2023-11-03,Facebook,Lookalike,Narrow,,1411,22733,16731,411,21,2313
+2023-11-03,Google,Search,Generic,search+brand,973,10839,7993,287,15,1419
+2023-11-04,Facebook,Brand,Broad,,1548,23644,17308,448,3,2584
+2023-11-04,Google,Brand,Generic,,1064,11452,8324,316,2,1592
+2023-11-05,Facebook,Promo,Narrow,data analyst,1685,24555,17885,485,10,2855
+2023-11-05,Google,Search,Generic,brand,1155,12065,8655,345,7,1765
+2023-11-06,Facebook,Lookalike,Broad,summer sale,1822,25466,18462,322,17,3126
+2023-11-06,Google,Brand,Generic,search+brand,1246,12678,8986,224,12,1938
+2023-11-07,Facebook,Brand,Narrow,,1059,26377,15039,359,24,3397
+2023-11-07,Google,Search,Generic,,1337,13291,7317,253,17,2111
+2023-11-08,Facebook,Promo,Broad,курс,1196,20288,15616,396,6,3668
+2023-11-08,Google,Brand,Generic,brand,1428,13904,7648,282,4,2284
+2023-11-09,Facebook,Lookalike,Narrow,,1333,21199,16193,433,13,3939
+2023-11-09,Google,Search,Generic,search+brand,719,9517,7979,311,9,2457
+2023-11-10,Facebook,Brand,Broad,,1470,22110,16770,470,20,1710
+2023-11-10,Google,Brand,Generic,,810,10130,8310,340,14,2630
+2023-11-11,Facebook,Promo,Narrow,data analyst,1607,23021,17347,307,2,1981
+2023-11-11,Google,Search,Generic,brand,901,10743,8641,219,1,2803
+2023-11-12,Facebook,Lookalike,Broad,summer sale,1744,23932,17924,344,9,2252
+2023-11-12,Google,Brand,Generic,search+brand,992,11356,8972,248,6,2976
+2023-11-13,Facebook,Brand,Narrow,,1881,24843,18501,381,16,2523
+2023-11-13,Google,Search,Generic,,1083,11969,7303,277,11,1049
+2023-11-14,Facebook,Promo,Broad,курс,1118,25754,15078,418,23,2794
+2023-11-14,Google,Brand,Generic,brand,1174,12582,7634,306,16,1222
+2023-11-15,Facebook,Lookalike,Narrow,,1255,26665,15655,455,5,3065
+2023-11-15,Google,Search,Generic,search+brand,1265,13195,7965,335,3,1395
+2023-11-16,Facebook,Brand,Broad,,1392,20576,16232,492,12,3336
+2023-11-16,Google,Brand,Generic,,1356,13808,8296,214,8,1568
+2023-11-17,Facebook,Promo,Narrow,data analyst,1529,21487,16809,329,19,3607
+2023-11-17,Google,Search,Generic,brand,1447,9421,8627,243,13,1741
+2023-11-18,Facebook,Lookalike,Broad,summer sale,1666,22398,17386,366,1,3878
+2023-11-18,Google,Brand,Generic,search+brand,738,10034,8958,272,0,1914
+2023-11-19,Facebook,Brand,Narrow,,1803,23309,17963,403,8,1649
+2023-11-19,Google,Search,Generic,,829,10647,7289,301,5,2087
+2023-11-20,Facebook,Promo,Broad,курс,1040,24220,18540,440,15,1920
+2023-11-20,Google,Brand,Generic,brand,920,11260,7620,330,10,2260
+2023-11-21,Facebook,Lookalike,Narrow,,1177,25131,15117,477,22,2191
+2023-11-21,Google,Search,Generic,search+brand,1011,11873,7951,209,15,2433
+2023-11-22,Facebook,Brand,Broad,,1314,26042,15694,314,4,2462
+2023-11-22,Google,Brand,Generic,,1102,12486,8282,238,2,2606
+2023-11-23,Facebook,Promo,Narrow,data analyst,1451,26953,16271,351,11,2733
+2023-11-23,Google,Search,Generic,brand,1193,13099,8613,267,7,2779
+2023-11-24,Facebook,Lookalike,Broad,summer sale,1588,20864,16848,388,18,3004
+2023-11-24,Google,Brand,Generic,search+brand,1284,13712,8944,296,12,2952
+2023-11-25,Facebook,Brand,Narrow,,1725,21775,17425,425,0,3275
+2023-11-25,Google,Search,Generic,,1375,9325,7275,325,17,1025
+2023-11-26,Facebook,Promo,Broad,курс,1862,22686,18002,462,7,3546
+2023-11-26,Google,Brand,Generic,brand,1466,9938,7606,204,4,1198
+2023-11-27,Facebook,Lookalike,Narrow,,1099,23597,18579,499,14,3817
+2023-11-27,Google,Search,Generic,search+brand,757,10551,7937,233,9,1371
+2023-11-28,Facebook,Brand,Broad,,1236,24508,15156,336,21,1588
+2023-11-28,Google,Brand,Generic,,848,11164,8268,262,14,1544
+2023-11-29,Facebook,Promo,Narrow,data analyst,1373,25419,15733,373,3,1859
+2023-11-29,Google,Search,Generic,brand,939,11777,8599,291,1,1717
+2023-11-30,Facebook,Lookalike,Broad,summer sale,1510,26330,16310,410,10,2130
+2023-11-30,Google,Brand,Generic,search+brand,1030,12390,8930,320,6,1890
+2023-12-01,Facebook,Brand,Narrow,,1647,20241,16887,447,17,2401
+2023-12-01,Google,Search,Generic,,1121,13003,7261,349,11,2063
+2023-12-02,Facebook,Promo,Broad,курс,1784,21152,17464,484,24,2672
+2023-12-02,Google,Brand,Generic,brand,1212,13616,7592,228,16,2236
+2023-12-03,Facebook,Lookalike,Narrow,,1021,22063,18041,321,6,2943
+2023-12-03,Google,Search,Generic,search+brand,1303,9229,7923,257,3,2409
+2023-12-04,Facebook,Brand,Broad,,1158,22974,18618,358,13,3214
+2023-12-04,Google,Brand,Generic,,1394,9842,8254,286,8,2582
+2023-12-05,Facebook,Promo,Narrow,data analyst,1295,23885,15195,395,20,3485
+2023-12-05,Google,Search,Generic,brand,1485,10455,8585,315,13,2755
+2023-12-06,Facebook,Lookalike,Broad,summer sale,1432,24796,15772,432,2,3756
+2023-12-06,Google,Brand,Generic,search+brand,776,11068,8916,344,0,2928
+2023-12-07,Facebook,Brand,Narrow,,1569,25707,16349,469,9,1527
+2023-12-07,Google,Search,Generic,,867,11681,7247,223,5,1001
+2023-12-08,Facebook,Promo,Broad,курс,1706,26618,16926,306,16,1798
+2023-12-08,Google,Brand,Generic,brand,958,12294,7578,252,10,1174
+2023-12-09,Facebook,Lookalike,Narrow,,1843,20529,17503,343,23,2069
+2023-12-09,Google,Search,Generic,search+brand,1049,12907,7909,281,15,1347
+2023-12-10,Facebook,Brand,Broad,,1080,21440,18080,380,5,2340
+2023-12-10,Google,Brand,Generic,,1140,13520,8240,310,2,1520
+2023-12-11,Facebook,Promo,Narrow,data analyst,1217,22351,18657,417,12,2611
+2023-12-11,Google,Search,Generic,brand,1231,9133,8571,339,7,1693
+2023-12-12,Facebook,Lookalike,Broad,summer sale,1354,23262,15234,454,19,2882
+2023-12-12,Google,Brand,Generic,search+brand,1322,9746,8902,218,12,1866
+2023-12-13,Facebook,Brand,Narrow,,1491,24173,15811,491,1,3153
+2023-12-13,Google,Search,Generic,,1413,10359,7233,247,17,2039
+2023-12-14,Facebook,Promo,Broad,курс,1628,25084,16388,328,8,3424
+2023-12-14,Google,Brand,Generic,brand,704,10972,7564,276,4,2212
+2023-12-15,Facebook,Lookalike,Narrow,,1765,25995,16965,365,15,3695
+2023-12-15,Google,Search,Generic,search+brand,795,11585,7895,305,9,2385
+2023-12-16,Facebook,Brand,Broad,,1002,26906,17542,402,22,3966
+2023-12-16,Google,Brand,Generic,,886,12198,8226,334,14,2558
+2023-12-17,Facebook,Promo,Narrow,data analyst,1139,20817,18119,439,4,1737
+2023-12-17,Google,Search,Generic,brand,977,12811,8557,213,1,2731
+2023-12-18,Facebook,Lookalike,Broad,summer sale,1276,21728,18696,476,11,2008
+2023-12-18,Google,Brand,Generic,search+brand,1068,13424,8888,242,6,2904
+2023-12-19,Facebook,Brand,Narrow,,1413,22639,15273,313,18,2279
+2023-12-19,Google,Search,Generic,,1159,9037,7219,271,11,977
+2023-12-20,Facebook,Promo,Broad,курс,1550,23550,15850,350,0,2550
+2023-12-20,Google,Brand,Generic,brand,1250,9650,7550,300,16,1150
+2023-12-21,Facebook,Lookalike,Narrow,,1687,24461,16427,387,7,2821
+2023-12-21,Google,Search,Generic,search+brand,1341,10263,7881,329,3,1323
+2023-12-22,Facebook,Brand,Broad,,1824,25372,17004,424,14,3092
+2023-12-22,Google,Brand,Generic,,1432,10876,8212,208,8,1496
+2023-12-23,Facebook,Promo,Narrow,data analyst,1061,26283,17581,461,21,3363
+2023-12-23,Google,Search,Generic,brand,723,11489,8543,237,13,1669
+2023-12-24,Facebook,Lookalike,Broad,summer sale,1198,20194,18158,498,3,3634
+2023-12-24,Google,Brand,Generic,search+brand,814,12102,8874,266,0,1842
+2023-12-25,Facebook,Brand,Narrow,,1335,21105,18735,335,10,3905
+2023-12-25,Google,Search,Generic,,905,12715,7205,295,5,2015
+2023-12-26,Facebook,Promo,Broad,курс,1472,22016,15312,372,17,1676
+2023-12-26,Google,Brand,Generic,brand,996,13328,7536,324,10,2188
+2023-12-27,Facebook,Lookalike,Narrow,,1609,22927,15889,409,24,1947
+2023-12-27,Google,Search,Generic,search+brand,1087,13941,7867,203,15,2361
+2023-12-28,Facebook,Brand,Broad,,1746,23838,16466,446,6,2218
+2023-12-28,Google,Brand,Generic,,1178,9554,8198,232,2,2534
+2023-12-29,Facebook,Promo,Narrow,data analyst,1883,24749,17043,483,13,2489
+2023-12-29,Google,Search,Generic,brand,1269,10167,8529,261,7,2707
+2023-12-30,Facebook,Lookalike,Broad,summer sale,1120,25660,17620,320,20,2760
+2023-12-30,Google,Brand,Generic,search+brand,1360,10780,8860,290,12,2880
+2023-12-31,Facebook,Brand,Narrow,,1257,26571,18197,357,2,3031
+2023-12-31,Google,Search,Generic,,1451,11393,7191,319,17,953
+2024-01-01,Facebook,Promo,Broad,курс,1394,20482,18774,394,9,3302
+2024-01-01,Google,Brand,Generic,brand,742,12006,7522,348,4,1126
+2024-01-02,Facebook,Lookalike,Narrow,,1531,21393,15351,431,16,3573
+2024-01-02,Google,Search,Generic,search+brand,833,12619,7853,227,9,1299
+2024-01-03,Facebook,Brand,Broad,,1668,22304,15928,468,23,3844
+2024-01-03,Google,Brand,Generic,,924,13232,8184,256,14,1472
+2024-01-04,Facebook,Promo,Narrow,data analyst,1805,23215,16505,305,5,1615
+2024-01-04,Google,Search,Generic,brand,1015,13845,8515,285,1,1645
+2024-01-05,Facebook,Lookalike,Broad,summer sale,1042,24126,17082,342,12,1886
+2024-01-05,Google,Brand,Generic,search+brand,1106,9458,8846,314,6,1818
+2024-01-06,Facebook,Brand,Narrow,,1179,25037,17659,379,19,2157
+2024-01-06,Google,Search,Generic,,1197,10071,7177,343,11,1991
+2024-01-07,Facebook,Promo,Broad,курс,1316,25948,18236,416,1,2428
+2024-01-07,Google,Brand,Generic,brand,1288,10684,7508,222,16,2164
+2024-01-08,Facebook,Lookalike,Narrow,,1453,26859,18813,453,8,2699
+2024-01-08,Google,Search,Generic,search+brand,1379,11297,7839,251,3,2337
+2024-01-09,Facebook,Brand,Broad,,1590,20770,15390,490,15,2970
+2024-01-09,Google,Brand,Generic,,1470,11910,8170,280,8,2510
+2024-01-10,Facebook,Promo,Narrow,data analyst,1727,21681,15967,327,22,3241
+2024-01-10,Google,Search,Generic,brand,1522,25046,17002,618,26,5366
+2024-01-11,Facebook,Lookalike,Broad,summer sale,1864,22592,16544,364,4,3512
+2024-01-11,Google,Brand,Generic,search+brand,852,13136,8832,338,0,2856
+2024-01-12,Facebook,Brand,Narrow,,1101,23503,17121,401,11,3783
+2024-01-12,Google,Search,Generic,,943,13749,7163,217,5,929
+2024-01-13,Facebook,Promo,Broad,курс,1238,24414,17698,438,18,1554
+2024-01-13,Google,Brand,Generic,brand,1034,9362,7494,246,10,1102
+2024-01-14,Facebook,Lookalike,Narrow,,1375,25325,18275,475,0,1825
+2024-01-14,Google,Search,Generic,search+brand,1125,9975,7825,275,15,1275
+2024-01-15,Facebook,Brand,Broad,,1512,26236,18852,312,7,2096
+2024-01-15,Google,Brand,Generic,,1216,10588,8156,304,2,1448
+2024-01-16,Facebook,Promo,Narrow,data analyst,1649,20147,15429,349,14,2367
+2024-01-16,Google,Search,Generic,brand,1307,11201,8487,333,7,1621
+2024-01-17,Facebook,Lookalike,Broad,summer sale,1786,21058,16006,386,21,2638
+2024-01-17,Google,Brand,Generic,search+brand,1398,11814,8818,212,12,1794
+2024-01-18,Facebook,Brand,Narrow,,1023,21969,16583,423,3,2909
+2024-01-18,Google,Search,Generic,,1489,12427,7149,241,17,1967
+2024-01-19,Facebook,Promo,Broad,курс,1160,22880,17160,460,10,3180
+2024-01-19,Google,Brand,Generic,brand,780,13040,7480,270,4,2140
+2024-01-20,Facebook,Lookalike,Narrow,,1297,23791,17737,497,17,3451
+2024-01-20,Google,Search,Generic,search+brand,871,13653,7811,299,9,2313
+2024-01-21,Facebook,Brand,Broad,,1434,24702,18314,334,24,3722
+2024-01-21,Google,Brand,Generic,,962,9266,8142,328,14,2486
+2024-01-22,Facebook,Promo,Narrow,data analyst,1571,25613,18891,371,6,3993
+2024-01-22,Google,Search,Generic,brand,1053,9879,8473,207,1,2659
+2024-01-23,Facebook,Lookalike,Broad,summer sale,1708,26524,15468,408,13,1764
+2024-01-23,Google,Brand,Generic,search+brand,1144,10492,8804,236,6,2832
+2024-01-24,Facebook,Brand,Narrow,,1845,20435,16045,445,20,2035
+2024-01-24,Google,Search,Generic,,1235,11105,7135,265,11,905
+2024-01-25,Facebook,Promo,Broad,курс,1082,21346,16622,482,2,2306
+2024-01-25,Google,Brand,Generic,brand,1326,11718,7466,294,16,1078
+2024-01-26,Facebook,Lookalike,Narrow,,1219,22257,17199,319,9,2577
+2024-01-26,Google,Search,Generic,search+brand,1417,12331,7797,323,3,1251
+2024-01-27,Facebook,Brand,Broad,,1356,23168,17776,356,16,2848
+2024-01-27,Google,Brand,Generic,,708,12944,8128,202,8,1424
+2024-01-28,Facebook,Promo,Narrow,data analyst,1493,24079,18353,393,23,3119
+2024-01-28,Google,Search,Generic,brand,799,13557,8459,231,13,1597
+2024-01-29,Facebook,Lookalike,Broad,summer sale,1630,24990,18930,430,5,3390
+2024-01-29,Google,Brand,Generic,search+brand,890,9170,8790,260,0,1770
+2024-01-30,Facebook,Brand,Narrow,,1767,25901,15507,467,12,3661
+2024-01-30,Google,Search,Generic,,981,9783,7121,289,5,1943
+2024-01-31,Facebook,Promo,Broad,курс,1004,26812,16084,304,19,3932
+2024-01-31,Google,Brand,Generic,brand,1072,10396,7452,318,10,2116
+2024-02-01,Facebook,Lookalike,Narrow,,1141,20723,16661,341,1,1703
+2024-02-01,Google,Search,Generic,search+brand,1163,11009,7783,347,15,2289
+2024-02-02,Facebook,Brand,Broad,,1278,21634,17238,378,8,1974
+2024-02-02,Facebook,Lookalike,Broad,,0,0,0,0,0,0
+2024-02-02,Google,Brand,Generic,,1254,11622,8114,226,2,2462
+2024-02-03,Facebook,Promo,Narrow,data analyst,1415,22545,17815,415,15,2245
+2024-02-03,Facebook,,Broad,,500,4000,3000,80,3,900
+2024-02-03,Google,Search,Generic,brand,1345,12235,8445,255,7,2635
+2024-02-04,Facebook,Lookalike,Broad,summer sale,1552,23456,18392,452,22,2516
+2024-02-04,Google,Brand,Generic,search+brand,1436,12848,8776,284,12,2808
+2024-02-05,Facebook,Brand,Narrow,,1689,24367,18969,489,4,2787
+2024-02-05,Google,Search,Generic,,727,13461,7107,313,17,2981
+2024-02-06,Facebook,Promo,Broad,курс,1826,25278,15546,326,11,3058
+2024-02-06,Google,Brand,Generic,brand,818,9074,7438,342,4,1054
+2024-02-07,Facebook,Lookalike,Narrow,,1063,26189,16123,363,18,3329
+2024-02-07,Google,Search,Generic,search+brand,909,9687,7769,221,9,1227
+2024-02-08,Facebook,Brand,Broad,,1200,20100,16700,400,0,3600
+2024-02-08,Google,Brand,Generic,,1000,10300,8100,250,14,1400
+2024-02-09,Facebook,Promo,Narrow,data analyst,1337,21011,17277,437,7,3871
+2024-02-09,Google,Search,Generic,brand,1091,10913,8431,279,1,1573
+2024-02-10,Facebook,Lookalike,Broad,summer sale,1474,21922,17854,474,14,1642
+2024-02-10,Google,Brand,Generic,search+brand,1182,11526,8762,308,6,1746
+2024-02-11,Facebook,Brand,Narrow,,1611,22833,18431,311,21,1913
+2024-02-11,Google,Search,Generic,,1273,12139,7093,337,11,1919
+2024-02-12,Facebook,Promo,Broad,курс,1748,23744,15008,348,3,2184
+2024-02-12,Google,Brand,Generic,brand,1364,12752,7424,216,16,2092
+2024-02-13,Facebook,Lookalike,Narrow,,1885,24655,15585,385,10,2455
+2024-02-13,Google,Search,Generic,search+brand,1455,13365,7755,245,3,2265
+2024-02-14,Facebook,Brand,Broad,,1122,25566,16162,422,17,2726
+2024-02-14,Google,Brand,Generic,,746,13978,8086,274,8,2438
+2024-02-15,Facebook,Promo,Narrow,data analyst,1259,26477,16739,459,24,2997
+2024-02-15,Google,Search,Generic,brand,837,9591,8417,303,13,2611
+2024-02-16,Facebook,Lookalike,Broad,summer sale,1396,20388,17316,496,6,3268
+2024-02-16,Google,Brand,Generic,search+brand,928,10204,8748,332,0,2784
+2024-02-17,Facebook,Brand,Narrow,,1533,21299,17893,333,13,3539
+2024-02-17,Google,Search,Generic,,1019,10817,7079,211,5,2957
+2024-02-18,Facebook,Promo,Broad,курс,1670,22210,18470,370,20,3810
+2024-02-18,Google,Brand,Generic,brand,1110,11430,7410,240,10,1030
+2024-02-19,Facebook,Lookalike,Narrow,,1807,23121,15047,407,2,1581
+2024-02-19,Google,Search,Generic,search+brand,1201,12043,7741,269,15,1203
+2024-02-20,Facebook,Brand,Broad,,1044,24032,15624,444,9,1852
+2024-02-20,Google,Brand,Generic,,1292,12656,8072,298,2,1376
+2024-02-21,Facebook,Promo,Narrow,data analyst,1181,24943,16201,481,16,2123
+2024-02-21,Google,Search,Generic,brand,1383,13269,8403,327,7,1549
+2024-02-22,Facebook,Lookalike,Broad,summer sale,1318,25854,16778,318,23,2394
+2024-02-22,Google,Brand,Generic,search+brand,1474,13882,8734,206,12,1722
+2024-02-23,Facebook,Brand,Narrow,,1455,26765,17355,355,5,2665
+2024-02-23,Google,Search,Generic,,765,9495,7065,235,17,1895
+2024-02-24,Facebook,Promo,Broad,курс,1592,20676,17932,392,12,2936
+2024-02-24,Google,Brand,Generic,brand,856,10108,7396,264,4,2068
+2024-02-25,Facebook,Lookalike,Narrow,,1729,21587,18509,429,19,3207
+2024-02-25,Google,Search,Generic,search+brand,947,10721,7727,293,9,2241
+2024-02-26,Facebook,Brand,Broad,,1866,22498,15086,466,1,3478
+2024-02-26,Google,Brand,Generic,,1038,11334,8058,322,14,2414
+2024-02-27,Facebook,Promo,Narrow,data analyst,1103,23409,15663,303,8,3749
+2024-02-27,Google,Search,Generic,brand,1129,11947,8389,201,1,2587
+2024-02-28,Facebook,Lookalike,Broad,summer sale,1240,24320,16240,340,15,1520
+2024-02-28,Google,Brand,Generic,search+brand,1220,12560,8720,230,6,2760
+2024-02-29,Facebook,Brand,Narrow,,1377,25231,16817,377,22,1791
+2024-02-29,Google,Search,Generic,,1311,13173,7051,259,11,2933
+2024-03-01,Facebook,Promo,Broad,курс,1514,26142,17394,414,4,2062
+2024-03-01,Google,Brand,Generic,brand,1402,13786,7382,288,16,1006
+2024-03-02,Facebook,Lookalike,Narrow,,1651,20053,17971,451,11,2333
+2024-03-02,Google,Search,Generic,search+brand,1493,9399,7713,317,3,1179
+2024-03-03,Facebook,Brand,Broad,,1788,20964,18548,488,18,2604
+2024-03-03,Google,Brand,Generic,,784,10012,8044,346,8,1352
+2024-03-04,Facebook,Promo,Narrow,data analyst,1025,21875,15125,325,0,2875
+2024-03-04,Google,Search,Generic,brand,875,10625,8375,225,13,1525
+2024-03-05,Facebook,Lookalike,Broad,summer sale,1162,22786,15702,362,7,3146
+2024-03-05,Google,Brand,Generic,search+brand,966,11238,8706,254,0,1698
+2024-03-06,Facebook,Brand,Narrow,,1299,23697,16279,399,14,3417
+2024-03-06,Google,Search,Generic,,1057,11851,7037,283,5,1871
+2024-03-07,Facebook,Promo,Broad,курс,1436,24608,16856,436,21,3688
+2024-03-07,Google,Brand,Generic,brand,1148,12464,7368,312,10,2044
+2024-03-08,Facebook,Lookalike,Narrow,,1573,25519,17433,473,3,3959
+2024-03-08,Google,Search,Generic,search+brand,1239,13077,7699,341,15,2217
+2024-03-09,Facebook,Brand,Broad,,1710,26430,18010,310,10,1730
+2024-03-09,Google,Brand,Generic,,1330,13690,8030,220,2,2390
+2024-03-10,Facebook,Promo,Narrow,data analyst,1847,20341,18587,347,17,2001
+2024-03-10,Google,Search,Generic,brand,1421,9303,8361,249,7,2563
+2024-03-11,Facebook,Lookalike,Broad,summer sale,1084,21252,15164,384,24,2272
+2024-03-11,Google,Brand,Generic,search+brand,712,9916,8692,278,12,2736
+2024-03-12,Facebook,Brand,Narrow,,1221,22163,15741,421,6,2543
+2024-03-12,Google,Search,Generic,,803,10529,7023,307,17,2909
+2024-03-13,Facebook,Promo,Broad,курс,1358,23074,16318,458,13,2814
+2024-03-13,Google,Brand,Generic,brand,894,11142,7354,336,4,982
+2024-03-14,Facebook,Lookalike,Narrow,,1495,23985,16895,495,20,3085
+2024-03-14,Google,Search,Generic,search+brand,985,11755,7685,215,9,1155
+2024-03-15,Facebook,Brand,Broad,,1632,24896,17472,332,2,3356
+2024-03-15,Google,Brand,Generic,,1076,12368,8016,244,14,1328
+2024-03-16,Facebook,Promo,Narrow,data analyst,1769,25807,18049,369,9,3627
+2024-03-16,Google,Search,Generic,brand,1167,12981,8347,273,1,1501
+2024-03-17,Facebook,Lookalike,Broad,summer sale,1006,26718,18626,406,16,3898
+2024-03-17,Google,Brand,Generic,search+brand,1258,13594,8678,302,6,1674
+2024-03-18,Facebook,Brand,Narrow,,1143,20629,15203,443,23,1669
+2024-03-18,Google,Search,Generic,,1349,9207,7009,331,11,1847
+2024-03-19,Facebook,Promo,Broad,курс,1280,21540,15780,480,5,1940
+2024-03-19,Google,Brand,Generic,brand,1440,9820,7340,210,16,2020
+2024-03-20,Facebook,Lookalike,Narrow,,1417,22451,16357,317,12,2211
+2024-03-20,Google,Search,Generic,search+brand,731,10433,7671,239,3,2193
+2024-03-21,Facebook,Brand,Broad,,1554,23362,16934,354,19,2482
+2024-03-21,Google,Brand,Generic,,822,11046,8002,268,8,2366
+2024-03-22,Facebook,Promo,Narrow,data analyst,1691,24273,17511,391,1,2753
+2024-03-22,Google,Search,Generic,brand,913,11659,8333,297,13,2539
+2024-03-23,Facebook,Lookalike,Broad,summer sale,1828,25184,18088,428,8,3024
+2024-03-23,Google,Brand,Generic,search+brand,1004,12272,8664,326,0,2712
+2024-03-24,Facebook,Brand,Narrow,,1065,26095,18665,465,15,3295
+2024-03-24,Google,Search,Generic,,1095,12885,8995,205,5,2885
+2024-03-25,Facebook,Promo,Broad,курс,1202,20006,15242,302,22,3566
+2024-03-25,Google,Brand,Generic,brand,1186,13498,7326,234,10,958
+2024-03-26,Facebook,Lookalike,Narrow,,1339,20917,15819,339,4,3837
+2024-03-26,Google,Search,Generic,search+brand,1277,9111,7657,263,15,1131
+2024-03-27,Facebook,Brand,Broad,,1476,21828,16396,376,11,1608
+2024-03-27,Google,Brand,Generic,,1368,9724,7988,292,2,1304
+2024-03-28,Facebook,Promo,Narrow,data analyst,1613,22739,16973,413,18,1879
+2024-03-28,Google,Search,Generic,brand,1459,10337,8319,321,7,1477
+2024-03-29,Facebook,Lookalike,Broad,summer sale,1750,23650,17550,450,0,2150
+2024-03-29,Google,Brand,Generic,search+brand,750,10950,8650,200,12,1650
+2024-03-30,Facebook,Brand,Narrow,,1887,24561,18127,487,7,2421
+2024-03-30,Google,Search,Generic,,841,11563,8981,229,17,1823
+2024-03-31,Facebook,Promo,Broad,курс,1124,25472,18704,324,14,2692
+2024-03-31,Google,Brand,Generic,brand,932,12176,7312,258,4,1996

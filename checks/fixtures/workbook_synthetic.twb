@@ -1,0 +1,60 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- СИНТЕТИЧНИЙ зразок для selftest.py, не відкривається в Tableau -->
+<workbook>
+<datasources>
+<datasource name='Parameters'><column caption='Select Metric' name='[Parameter 1]' value='&quot;CPL&quot;' param-domain-type='list'><members><member value='&quot;CTR&quot;'/><member value='&quot;CPC&quot;'/><member value='&quot;CPL&quot;'/><member value='&quot;ROMI&quot;'/><member value='&quot;Clicks to Leads Conversion&quot;'/><member value='&quot;Reach to Leads Conversion&quot;'/></members></column></datasource>
+<datasource name='ds'>
+<column caption="CTR" name="[Calculation_0]" default-format="p0.00%"><calculation class="tableau" formula="SUM([total_clicks])/SUM([total_impressions])"/></column>
+<column caption="CPC" name="[Calculation_1]"><calculation class="tableau" formula="SUM([total_spend])/SUM([total_clicks])"/></column>
+<column caption="CPM" name="[Calculation_2]"><calculation class="tableau" formula="SUM([total_spend])/SUM([total_impressions])*1000"/></column>
+<column caption="CPL" name="[Calculation_3]"><calculation class="tableau" formula="SUM([total_spend])/SUM([total_leads])"/></column>
+<column caption="ROMI" name="[Calculation_4]" default-format="p0.00%"><calculation class="tableau" formula="SUM([total_value])/SUM([total_spend])"/></column>
+<column caption="Clicks to Leads Conversion" name="[Calculation_5]" default-format="p0.00%"><calculation class="tableau" formula="SUM([total_leads])/SUM([total_clicks])"/></column>
+<column caption="Reach to Leads Conversion" name="[Calculation_6]" default-format="p0.00%"><calculation class="tableau" formula="SUM([total_leads])/SUM([total_reach])"/></column>
+<column caption="monthly_leads" name="[Calculation_7]"><calculation class="tableau" formula="{ FIXED DATETRUNC('month',[ad_date]) : SUM([total_leads]) }"/></column>
+<column caption="monthly_spend" name="[Calculation_8]"><calculation class="tableau" formula="{ FIXED DATETRUNC('month',[ad_date]) : SUM([total_spend]) }"/></column>
+<column caption="corr leads spend" name="[Calculation_9]"><calculation class="tableau" formula="CORR([Calculation_8],[Calculation_7])"/></column>
+<column caption="Selected Metric" name="[Calculation_20]"><calculation class="tableau" formula="CASE [Parameters].[Parameter 1] WHEN 'CTR' THEN [Calculation_0] WHEN 'CPC' THEN [Calculation_1] WHEN 'CPL' THEN [Calculation_3] WHEN 'ROMI' THEN [Calculation_4] WHEN 'Clicks to Leads Conversion' THEN [Calculation_5] WHEN 'Reach to Leads Conversion' THEN [Calculation_6] END"/></column>
+</datasource>
+</datasources>
+<worksheets>
+<worksheet name='Spend vs Leads Analysis'><table><rows>([ds].[sum:total_spend:qk] + [ds].[sum:total_leads:qk])</rows></table></worksheet>
+<worksheet name='Metric Trend'><ref column='[Calculation_20]'/><encodings><color column='[ds].[none:source:nk]'/></encodings></worksheet>
+<worksheet name='Campaign Ranking'><ref column='[Calculation_20]'/><computed-sort direction='DESC'/></worksheet>
+<worksheet name='Campaign Efficiency Analysis'><ref column='[Calculation_20]'/><encodings><color column='[ds].[none:source:nk]'/><size column='[ds].[sum:total_leads:qk]'/><lod column='[ds].[none:campaign_name:nk]'/></encodings></worksheet>
+<worksheet name='corr'><ref column='[Calculation_9]'/></worksheet>
+<worksheet name='KPI Spend'></worksheet>
+<worksheet name='KPI Impressions'></worksheet>
+<worksheet name='KPI Clicks'></worksheet>
+<worksheet name='KPI Leads'></worksheet>
+<worksheet name='KPI CTR'></worksheet>
+<worksheet name='KPI CPC'></worksheet>
+<worksheet name='KPI CPL'></worksheet>
+<worksheet name='KPI CPM'></worksheet>
+<worksheet name='KPI ROMI'></worksheet>
+</worksheets>
+<dashboards><dashboard name='Marketing Performance'><zones>
+<zone name='Spend vs Leads Analysis'/>
+<zone name='Metric Trend'/>
+<zone name='Campaign Ranking'/>
+<zone name='Campaign Efficiency Analysis'/>
+<zone name='corr'/>
+<zone name='KPI Spend'/>
+<zone name='KPI Impressions'/>
+<zone name='KPI Clicks'/>
+<zone name='KPI Leads'/>
+<zone name='KPI CTR'/>
+<zone name='KPI CPC'/>
+<zone name='KPI CPL'/>
+<zone name='KPI CPM'/>
+<zone name='KPI ROMI'/>
+<zone type-v2='filter' param='[ds].[none:ad_date:nk]'/>
+<zone type-v2='filter' param='[ds].[none:source:nk]'/>
+<zone type-v2='filter' param='[ds].[none:campaign_name:nk]'/>
+<zone type-v2='filter' param='[ds].[none:adset_name:nk]'/>
+<zone type-v2='filter' param='[ds].[none:utm_campaign:nk]'/>
+<zone type-v2='paramctrl' param='[Parameters].[Parameter 1]'/>
+</zones></dashboard></dashboards>
+<actions><action caption='Filter campaign'><activation type='on-select'/><source dashboard='Marketing Performance' type='sheet' worksheet='Campaign Efficiency Analysis'/><link expression='tsl:Marketing%20Performance?%5Bds%5D.%5Bnone%3Acampaign_name%3Ank%5D~s0=x'/><command command='tsc:tsl-filter'><param name='exclude' value='Campaign Ranking'/></command></action></actions>
+<windows><window class='worksheet' name='Spend vs Leads Analysis'/><window class='worksheet' name='Metric Trend'/><window class='worksheet' name='Campaign Ranking'/><window class='worksheet' name='Campaign Efficiency Analysis'/><window class='worksheet' name='corr'/><window class='worksheet' name='KPI Spend'/><window class='worksheet' name='KPI Impressions'/><window class='worksheet' name='KPI Clicks'/><window class='worksheet' name='KPI Leads'/><window class='worksheet' name='KPI CTR'/><window class='worksheet' name='KPI CPC'/><window class='worksheet' name='KPI CPL'/><window class='worksheet' name='KPI CPM'/><window class='worksheet' name='KPI ROMI'/></windows>
+</workbook>
