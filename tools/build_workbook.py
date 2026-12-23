@@ -35,7 +35,7 @@ RAW = [  # поле, тип, подпись, формат
 
 def grouped(cap):
     """Число с двумя знаками и запятыми между тысячами: в Tableau нет функции форматирования."""
-    return f"REGEXP_REPLACE(STR(ROUND([{cap}], 2)), '(\\d)(?=(\\d{{3}})+\\.)', '$1,')"
+    return f"REGEXP_REPLACE(STR(ROUND([{cap}], 2)), '(\\d)(?=(\\d{{3}})+(\\.|$))', '$1,')"
 
 
 SELECTABLE = ["CTR", "CPC", "CPL", "ROMI", "Clicks to Leads Conversion", "Reach to Leads Conversion"]
@@ -165,7 +165,6 @@ DASH = "Marketing Performance Dashboard"
 SCATTER, TREND, SPEND_LEADS, RANKING, CORR_SHEET = (
     "Campaign Efficiency Analysis", "Metric Trend", "Spend vs Leads Analysis", "Campaign Ranking", "Correlation")
 KPIS = [("Spend", "total_spend"), ("Impressions", "total_impressions"), ("Clicks", "total_clicks"), ("Leads", "total_leads")]
-KPI_FORMAT = {"total_spend": "n#,##0.00,,M;-#,##0.00,,M", "total_impressions": "n#,##0.00,,M;-#,##0.00,,M", "total_clicks": "n#,##0.0,K;-#,##0.0,K"}
 KPIS += [(m, m) for m in ("CTR", "CPC", "CPL", "CPM", "ROMI")]
 FILTERS = [("ad_date", "MY"), ("source", "None"), ("campaign_name", "None"), ("adset_name", "None"), ("utm_campaign", "None")]  # поле, derivation
 DERIVED = {"None": ("none", "nk", "nominal"), "MY": ("my", "ok", "ordinal"), "Month-Trunc": ("tmn", "qk", "quantitative")}
@@ -264,8 +263,7 @@ def number_sheet(name, caption, cap, size, color=WHITE):
     return sheet(name, text((caption, {**BOLD, "fontsize": 11, "fontcolor": WHITE, "fontalignment": 1})), [cap],
                  pane("Text", [("text", i)], label=text((f"<{full(i)}>", look)),
                       tooltip=text((f"{caption}: ", NAMECOL), (f"<{full(i)}>", VALCOL)), formats=[("mark-labels-show", "true")]),
-                 style=rule("cell", ("text-align", "center"), ("vertical-align", "center"), ("font-size", str(size)), ("font-weight", "bold"), ("color", color),
-                            *([("text-format", KPI_FORMAT[cap], full(i))] if cap in KPI_FORMAT else [])))
+                 style=rule("cell", ("text-align", "center"), ("vertical-align", "center"), ("font-size", str(size)), ("font-weight", "bold"), ("color", color)))
 
 
 def tip(*pairs):
@@ -281,10 +279,10 @@ def gradient(i, palette):
             f"<color-palette custom='true' name='' type='ordered-sequential'>{colors}</color-palette></encoding></style-rule>")
 
 
-def fold(i, scope, cls):
+def fold(i, scope, cls, same_scale=False):
     """Накладывает вторую ось на первую. Без fold='true' получаются два графика рядом."""
     return (f"<style-rule element='axis'><encoding attr='space' class='{cls}' field='{full(i)}' field-type='quantitative' fold='true' "
-            f"scope='{scope}' type='space'/></style-rule>")
+            f"scope='{scope}'{' synchronized=' + q('true') if same_scale else ''} type='space'/></style-rule>")
 
 
 def chart_sheets():
@@ -330,7 +328,7 @@ def chart_sheets():
         + pane("Circle", [("color", rank)], tooltip=ranking_tip, extra=f" id='2' x-axis-name='{full(metric)}' x-index='1'",
                formats=[("size", "1.6"), ("mark-labels-show", "false")]),
         dims=[camp], rows=full(camp), cols=f"({full(metric)} + {full(metric)})",
-        style=fold(metric, "cols", 1) + gradient(rank, RANK_GRADIENT)
+        style=fold(metric, "cols", 1, same_scale=True) + gradient(rank, RANK_GRADIENT)
         + rule("axis", *[("display", "false", full(metric), "cols", c) for c in (0, 1)])
         + "<style-rule element='worksheet'><format attr='display-field-labels' scope='rows' value='false'/></style-rule>",
         sort=f"<computed-sort column='{full(camp)}' direction='DESC' using='{full(metric)}'/>")
@@ -361,7 +359,7 @@ def boxes():
     out = {f"KPI {n}": (LEFT + i * kpi, KPI_ROW[0], kpi, KPI_ROW[1], KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, _) in enumerate(KPIS)}
     for name, col, (y, h), color in ((SPEND_LEADS, 0, TOP, "#d04bff"), (TREND, 1, TOP, "#1fb6ff"), (RANKING, 0, LOW, "#ff4fb0"), (SCATTER, 1, LOW, "#39ffb0")):
         out[name] = (LEFT + col * half, y, half, h, color)
-    out[CORR_SHEET] = (LEFT + half - 214, TOP[0] + 10, 196, 66, "#ffe14d")
+    out[CORR_SHEET] = (LEFT + half - 214, TOP[0] + 10, 196, 74, "#ffe14d")
     return out
 
 
@@ -405,6 +403,8 @@ def dashboard():
     flt = [dim(f, how) for f, how in FILTERS]
     dep = view_deps([f for f, _ in FILTERS], flt, True)
     look = "".join(rule(e, ("color", c), ("font-weight", "bold"), ("font-size", "10")) for e, c in (("quick-filter-title", WHITE), ("parameter-ctrl-title", WHITE), ("legend-title", WHITE), ("legend", WHITE)))
+    # Подложка нужна фильтрам: без неё они белые с белым текстом
+    look += "".join(rule(e, ("background-color", c)) for e, c in (("table", PAGE), ("quick-filter", CLEAR), ("parameter-ctrl", CLEAR)))
     return (f"<dashboard name={q(DASH)}><style>{look}</style><size maxheight='{HEIGHT}' maxwidth='{WIDTH}' minheight='{HEIGHT}' minwidth='{WIDTH}'/>"
             f"{dep}<zones>{tree}{floating}</zones><simple-id uuid='{uid('dashboard')}'/></dashboard>")
 
@@ -434,13 +434,13 @@ def dashboard_window(names):
 
 
 def build():
-    sheets = [number_sheet(f"KPI {n}", n, cap, 17, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
-    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 18))
+    sheets = [number_sheet(f"KPI {n}", n, cap, 15, KPI_COLOR[i % len(KPI_COLOR)]) for i, (n, cap) in enumerate(KPIS)]
+    sheets.append(number_sheet(CORR_SHEET, "Correlation by month", "corr leads spend", 16))
     sheets += chart_sheets()
     names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
     # Формат 18.1: в формате 26.3 Tableau Public 2026.3 отклоняет файл из-за внутренней схемы
     features = ("AnimationOnByDefault", "MarkAnimation", "ObjectModelEncapsulateLegacy", "ObjectModelTableType",
-                "SchemaViewerObjectModel", "SetMembershipControl", "SheetIdentifierTracking", "SortTagCleanup", "WindowsPersistSimpleIdentifiers")
+                "SchemaViewerObjectModel", "SetMembershipControl", "SheetIdentifierTracking", "SortTagCleanup", "WindowsPersistSimpleIdentifiers", "WorksheetBackgroundTransparency")
     return ("<?xml version='1.0' encoding='utf-8' ?>\n"
             "<workbook original-version='18.1' source-build='2026.3.0 (20263.26.1120.1648)' source-platform='win' version='18.1' locale='en_US' "
             "xmlns:user='http://www.tableausoftware.com/xml/user'>\n"
