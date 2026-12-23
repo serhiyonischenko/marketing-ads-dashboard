@@ -148,6 +148,9 @@ def run(path):
         lost = sorted(s for s, g in own.items() if g is None)
         add(lost, f"W34 охват фильтра {label}", "все листы дашборда", f"не действует на: {lost}")
         add(len({g for g in own.values() if g}) > 1, f"W35 общий фильтр {label}", "один на все листы", "на листах разные фильтры")
+    see_through = [s for s in on_dash if any(f.get("attr") == "background-color" and re.fullmatch(r"#[0-9a-fA-F]{6}00", f.get("value", ""))
+                                             for r in sheets[s].iter("style-rule") if r.get("element") == "table" for f in r.iter("format"))]
+    add(see_through, "W38 фон листов", "непрозрачный", f"прозрачный фон, светлый текст на отдельной вкладке не виден: {see_through}")
     second = sorted({c for s in on_dash for c, g in groups(s) if g == "2"})
     add(second, "W37 номер общего фильтра", "группы 2 нет", f"filter-group 2, на сайте подействует только на один лист: {second}")
     for s in corr_sheet:

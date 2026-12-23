@@ -175,7 +175,6 @@ SPEND, LEADS = "#d04bff", "#39ffb0"
 RANK_GRADIENT = ("#c23dff", "#ff2ea6", "#ff6b6b", "#ffe14d", "#39ffb0")  # от первого места к последнему
 SPEND_GRADIENT = ("#6a3dff", "#b84dff", "#ff2ea6", "#ff7ac6")  # от меньших трат к большим
 CONTROL = "#2a1b5e"  # подложка фильтров
-CLEAR = "#00000000"  # листы прозрачны, карточки нарисованы на фоновой картинке
 KPI_COLOR = ("#d04bff", "#ff4fb0", "#ff7070", "#ffe14d", "#39ffb0", "#a594ff")  # без цветов Facebook и Google
 
 BOLD = {"bold": "true", "fontname": "Tableau Bold"}
@@ -250,7 +249,7 @@ def merge(style):
 
 
 THEME = "".join([
-    rule("worksheet", ("color", WHITE), ("font-size", "10"), ("font-weight", "bold"), ("show-null-value-warning", "false")), rule("table", ("background-color", CLEAR)),
+    rule("worksheet", ("color", WHITE), ("font-size", "10"), ("font-weight", "bold"), ("show-null-value-warning", "false")),
     rule("gridline", ("stroke-color", LINE)), rule("zeroline", ("stroke-color", LINE)),
     rule("header", ("color", WHITE)),
     rule("axis", ("tick-color", LINE), ("stroke-color", LINE)),
@@ -266,7 +265,7 @@ def sheet(name, title, measures, panes, dims=(), rows="", cols="", style="", sor
     return (f"<worksheet name={q(name)}><layout-options><title>{title}</title></layout-options><table><view>"
             + view_deps(caps, [instance(m) for m in measures] + list(dims) + flt, PARAM in title)
             + f"{filters_xml()}{sort}<slices>{slices}</slices><aggregation value='true'/></view>"
-            f"<style>{merge(style + THEME)}</style><panes>{panes}</panes><rows>{rows}</rows><cols>{cols}</cols></table>"
+            f"<style>{merge(style + THEME + rule('table', ('background-color', card_fill(name))))}</style><panes>{panes}</panes><rows>{rows}</rows><cols>{cols}</cols></table>"
             f"<simple-id uuid='{uid('sheet/' + name)}'/></worksheet>")
 
 
@@ -402,6 +401,13 @@ def boxes():
     return out
 
 
+def card_fill(name):
+    """Непрозрачный фон листа: белый текст читается и на отдельной вкладке. Карточка на картинке залита тем же цветом."""
+    color, k = boxes()[name][4], 0.09 if name in (SPEND_LEADS, TREND, RANKING, SCATTER) else 0.14
+    dark, bright = (14, 16, 28), [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(a + (b - a) * k):02x}" for a, b in zip(dark, bright))
+
+
 def dashboard():
     ids = iter(range(1, 1000))
 
@@ -415,8 +421,9 @@ def dashboard():
     def plain(margin):
         return [("border-color", "#000000"), ("border-style", "none"), ("border-width", "0"), ("margin", str(margin))]
 
-    def put(name, margin):
-        return zone(*place[name][:4], f" name={q(name)}", "<layout-cache type-h='scalable' type-w='scalable'/>", *plain(margin))
+    def put(name, margin, frame=None):
+        look = [("border-color", frame), ("border-style", "solid"), ("border-width", "2"), ("margin", str(margin))] if frame else plain(margin)
+        return zone(*place[name][:4], f" name={q(name)}", "<layout-cache type-h='scalable' type-w='scalable'/>", *look)
 
     def row(span, inner, fixed=False):
         size = f" fixed-size='{span[1]}' is-fixed='true'" if fixed else ""
@@ -434,13 +441,13 @@ def dashboard():
     kinds = [f" mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'" for f, how in FILTERS]
     kinds += [f" mode='compact' param='{PARAM}' type-v2='paramctrl'", f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'"]
     controls = "".join(zone(LEFT + n * cell, CONTROLS[0], cell, CONTROLS[1], k, "", *plain(4)) for n, k in enumerate(kinds))
-    body = (head + row(CONTROLS, controls, True) + row(KPI_ROW, "".join(put(f"KPI {n}", 6) for n, _ in KPIS), True)
+    body = (head + row(CONTROLS, controls, True) + row(KPI_ROW, "".join(put(f"KPI {n}", 8) for n, _ in KPIS), True)
             + row(TOP, put(SPEND_LEADS, 14) + put(TREND, 14), True) + row(LOW, put(RANKING, 14) + put(SCATTER, 14)))
     # Порядок зон снизу вверх: картинка, прозрачные листы, корреляция поверх графика Spend vs Leads
     base = zone(0, 0, WIDTH, HEIGHT, " type-v2='layout-basic'", "", ("background-color", PAGE))
     picture = zone(0, 0, WIDTH, HEIGHT, f" is-centered='1' is-scaled='1' param='{PICTURE}' type-v2='bitmap'", "", *plain(0))
     tree = base + picture + zone(LEFT, 8, INNER, HEIGHT - 16, " param='vert' type-v2='layout-flow'", body)
-    floating = put(CORR_SHEET, 2)  # запас по высоте: сайту нужно больше места, чем Tableau на компьютере
+    floating = put(CORR_SHEET, 2, place[CORR_SHEET][4])  # рамка у зоны: картинку здесь закрывает график; запас по высоте: сайту нужно больше места, чем Tableau на компьютере
 
     flt = [dim(f, how) for f, how in FILTERS]
     dep = view_deps([f for f, _ in FILTERS], flt, True)
@@ -483,7 +490,7 @@ def build():
     names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
     # Формат 18.1: в формате 26.3 Tableau Public 2026.3 отклоняет файл из-за внутренней схемы
     features = ("AnimationOnByDefault", "MarkAnimation", "ObjectModelEncapsulateLegacy", "ObjectModelTableType",
-                "SchemaViewerObjectModel", "SetMembershipControl", "SheetIdentifierTracking", "SortTagCleanup", "WindowsPersistSimpleIdentifiers", "WorksheetBackgroundTransparency")
+                "SchemaViewerObjectModel", "SetMembershipControl", "SheetIdentifierTracking", "SortTagCleanup", "WindowsPersistSimpleIdentifiers")
     return ("<?xml version='1.0' encoding='utf-8' ?>\n"
             "<workbook original-version='18.1' source-build='2026.3.0 (20263.26.1120.1648)' source-platform='win' version='18.1' locale='en_US' "
             "xmlns:user='http://www.tableausoftware.com/xml/user'>\n"

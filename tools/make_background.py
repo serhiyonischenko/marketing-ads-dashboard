@@ -81,14 +81,17 @@ def main():
     img = glow(img, [(80, 60, 230, "#8a2bff", 0.55), (1230, 90, 230, "#ff2ea6", 0.42), (650, 480, 300, "#0a4bff", 0.30),
                      (60, 860, 260, "#ff2ea6", 0.34), (1250, 900, 280, "#00b8a0", 0.34), (660, 1040, 220, "#ff8a1f", 0.20)])
     for name, (x, y, w, h, color) in bw.boxes().items():
-        small = name.startswith("KPI") or name == bw.CORR_SHEET
-        box, radius = rounded((x, y, w, h), 5), (12 if small else 16) * S
+        if name == bw.CORR_SHEET:  # лежит поверх графика, её рамку рисует Tableau
+            continue
+        small = name.startswith("KPI")
+        box, radius = rounded((x, y, w, h), 5), (8 if small else 16) * S
         size = (box[2] - box[0], box[3] - box[1])
-        mask = Image.new("L", size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius, fill=235)
-        tint = 0.20 if small else 0.13
-        img.paste(vertical(size, mix((15, 17, 30), rgb(color), tint), (12, 14, 26)), box[:2], mask)
         img = neon(img, lambda d: d.rounded_rectangle(box, radius, outline=rgb(color), width=round((1.6 if small else 1.3) * S)), 7, 1.3)
+        # Заливка после свечения: внутри ровный цвет листа, иначе был бы виден его прямоугольник
+        inner = round(2 * S)
+        core = Image.new("L", size, 0)
+        ImageDraw.Draw(core).rounded_rectangle([inner, inner, size[0] - 1 - inner, size[1] - 1 - inner], radius - inner, fill=255)
+        img.paste(rgb(bw.card_fill(name)), (*box[:2], box[0] + size[0], box[1] + size[1]), core)
     img = neon(neon(img, equalizer, 4, 0.8), coins, 4, 0.6)
     img.save(
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "background.png"))

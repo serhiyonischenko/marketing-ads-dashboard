@@ -121,6 +121,7 @@ expect("нет сортировки", book("direction='DESC'", "direction='ASC'"
 expect("нет фильтра utm на дашборде", book(f"param='{utm}' type-v2='filter'", f"param='{utm}' type-v2='text'"), "W32")
 expect("фильтр utm действует не на все листы", on_sheet("Metric Trend", f"<filter class='categorical' column='{utm}'", "<filter class='categorical' column='x'"), "W34")
 expect("на листе отдельный фильтр source", on_sheet("Metric Trend", "filter-group='4'", "filter-group='9'"), "W35")
+expect("прозрачный лист со светлым текстом", on_sheet("Correlation", f"attr='background-color' value=\"{bw.card_fill('Correlation')}\"", "attr='background-color' value='#00000000'"), "W38")
 expect("общий фильтр в группе 2", book("filter-group='3'", "filter-group='2'"), "W37")
 expect("оси Spend и Leads не наложены", book(" fold='true'"), "W23 оси")
 expect("параметр не показан", book("type-v2='paramctrl'", "type-v2='text'"), "W33")

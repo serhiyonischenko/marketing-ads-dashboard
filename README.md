@@ -25,7 +25,7 @@ The project uses AI for drafting, so no result is accepted on trust. Every stage
 | [`check_dataset.py`](checks/check_dataset.py) | Lost or multiplied rows, truncated exports, undecoded UTM values, missing `COALESCE` |
 | [`compare_tableau.py`](checks/compare_tableau.py) | Dashboard numbers that differ from independently calculated ones |
 | [`lint_workbook.py`](checks/lint_workbook.py) | Wrong formulas, parameter default, filters, actions or hidden sheets inside a `.twb` or `.twbx` |
-| [`selftest.py`](checks/selftest.py) | Weak checks: it plants 33 known errors and confirms each one is caught |
+| [`selftest.py`](checks/selftest.py) | Weak checks: it plants 34 known errors and confirms each one is caught |
 | [Independent AI review](checks/reviewer_prompt.md) | Requirements that code cannot judge |
 
 Automated checks see the structure of the workbook, not how it looks. The published version was therefore also checked by hand on the website: that is where a broken month filter and a card showing `####` were found and fixed ([review log](docs/review-log.md), in Russian).
