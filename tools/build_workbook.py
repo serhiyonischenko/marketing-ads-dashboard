@@ -195,7 +195,7 @@ def full(inst):
 def text(*runs):
     """Текст из кусков (строка, атрибуты). Поле вставляется как <[источник].[поле]>, перенос строки как Æ."""
     return "<formatted-text>" + "".join(
-        "<run>\u00c6&#10;</run>" if t == "\n" else f"<run{''.join(f' {k}={q(str(v))}' for k, v in a.items())}>{escape(t)}</run>"
+        f"<run{''.join(f' {k}={q(str(v))}' for k, v in a.items())}>" + ("\u00c6&#10;" if t == "\n" else escape(t)) + "</run>"
         for t, a in runs) + "</formatted-text>"
 
 
@@ -265,15 +265,18 @@ SUB = {**BOLD, "fontsize": 10, "fontcolor": MUTED}
 NAMECOL, VALCOL = {"fontcolor": TIP_NAME}, {**BOLD, "fontcolor": TIP_VALUE}
 METRIC = f"<{PARAM}>"
 BR = ("\n", {})
+CENTER_BR = ("\n", {"fontalignment": 1})  # без выравнивания на самом переносе вторая строка уходит влево
 
 
 def number_sheet(name, caption, cap, size, color=WHITE, note=None, hint=""):
-    """Карточка с одним числом: подпись в заголовке листа, значение в тексте."""
+    """Карточка с одним числом. Пояснение стоит в заголовке: число и текст в одной ячейке Tableau Public показывает как ####."""
     i = instance(cap)
     look = {**BOLD, "fontsize": size, "fontcolor": color, "fontalignment": 1}
-    return sheet(name, text((caption, {**BOLD, "fontsize": 11, "fontcolor": WHITE, "fontalignment": 1})), [cap] + ([note] if note else []),
-                 pane("Text", [("text", i)] + ([("text", instance(note))] if note else []),
-                      label=text((f"<{full(i)}>", look), *([BR, (f"<{full(instance(note))}>", {**look, "fontsize": 8})] if note else [])),
+    title = [(caption, {**look, "fontsize": 11, "fontcolor": WHITE})]
+    if note:
+        title += [CENTER_BR, (f"<{full(instance(note))}>", {**look, "fontsize": 8, "fontcolor": WHITE})]
+    return sheet(name, text(*title), [cap] + ([note] if note else []),
+                 pane("Text", [("text", i)] + ([("lod", instance(note))] if note else []), label=text((f"<{full(i)}>", look)),
                       tooltip=text((f"{caption}: ", NAMECOL), (f"<{full(i)}>", VALCOL), *([BR, (hint, NAMECOL)] if hint else [])), formats=[("mark-labels-show", "true")]),
                  style=rule("cell", ("text-align", "center"), ("vertical-align", "center"), ("font-size", str(size)), ("font-weight", "bold"), ("color", color)))
 
@@ -411,9 +414,11 @@ def dashboard():
 
     place = boxes()
     center = {**BOLD, "fontalignment": 1}
-    head = zone(LEFT, HEAD[0], INNER, HEAD[1], f" fixed-size='{HEAD[1]}' is-fixed='true' forceUpdate='true' type-v2='text'",
-                text((" ".join(DASH.upper()).replace("   ", "     "), {**center, "fontsize": 20, "fontcolor": WHITE}), BR,
-                     ("Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {**center, "fontsize": 11, "fontcolor": MUTED})), *plain(4))
+    # Две отдельные зоны: в одной Tableau Public выравнивает вторую строку влево
+    head = "".join(zone(LEFT, y, INNER, h, f" fixed-size='{h}' is-fixed='true' forceUpdate='true' type-v2='text'", text((words, {**center, **look})), *plain(0))
+                   for y, h, words, look in (
+                       (HEAD[0], 40, " ".join(DASH.upper()).replace("   ", "     "), {"fontsize": 20, "fontcolor": WHITE}),
+                       (HEAD[0] + 40, HEAD[1] - 40, "Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {"fontsize": 11, "fontcolor": MUTED})))
     cell = INNER / (len(FILTERS) + 2)
     kinds = [f" mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'" for f, how in FILTERS]
     kinds += [f" mode='compact' param='{PARAM}' type-v2='paramctrl'", f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'"]
