@@ -93,5 +93,7 @@ SELECT
     SUM(leads)       AS total_leads,
     SUM(value)       AS total_value
 FROM utm_clean
+-- у Facebook є один порожній запис: без дати, кампанії та метрик. Суми від цього не змінюються
+WHERE ad_date IS NOT NULL
 GROUP BY ad_date, source, campaign_name, adset_name, utm_campaign
 ORDER BY ad_date, source, campaign_name, adset_name, utm_campaign;

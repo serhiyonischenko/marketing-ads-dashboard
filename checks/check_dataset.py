@@ -111,8 +111,9 @@ def run(dataset, control=None):
     add(x, "D13 utm декодирование", "следов кодировки нет", f"не декодировано: {x[:3]}")
     add(not utms, "D14 utm заполнен", f"уникальных значений: {len(utms)}", "все utm_campaign пустые")
 
-    x = sum(r["total_clicks"] > r["total_impressions"] or r["total_reach"] > r["total_impressions"] for r in clean)
-    add(x, "D15 воронка", "показы не меньше охвата и кликов", f"нелогичных строк: {x}", "WARN")
+    for m, name in (("total_reach", "охват"), ("total_clicks", "клики")):
+        x = sum(r[m] > r["total_impressions"] for r in clean)
+        add(x, f"D15 {name}", "не больше показов", f"больше показов в {x} строках из {len(clean)}", "WARN")
     dates = [r["ad_date"] for r in clean if r["ad_date"]]
     if dates:
         a, b = min(dates), max(dates)
