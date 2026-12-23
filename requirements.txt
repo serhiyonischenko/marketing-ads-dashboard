@@ -1,0 +1,2 @@
+# only tools/build_workbook.py needs this; the checks use the standard library
+tableauhyperapi==0.0.27579

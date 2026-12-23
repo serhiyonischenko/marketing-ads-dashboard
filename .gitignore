@@ -8,3 +8,7 @@
 pgpass*
 __pycache__/
 .DS_Store
+*.hyper
+*.twbx
+*.log
+.venv/

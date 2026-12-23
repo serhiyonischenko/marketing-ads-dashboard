@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Собирает .twb: подключение к CSV, вычисляемые поля, параметр и контрольный лист.
+"""Собирает .twbx: данные (extract), вычисляемые поля, параметр и контрольный лист.
 
-  python build_workbook.py --data-dir C:/path/to/folder --out workbook.twb
+  pip install tableauhyperapi
+  python build_workbook.py --csv dataset.csv --out workbook.twbx
 
-Формат: официальные схемы https://github.com/tableau/tableau-document-schemas (версия 2026.3).
-Прохождение схемы не гарантирует, что Tableau откроет файл, поэтому итог проверяется в Tableau.
+Tableau Public открывает только книги с extract, поэтому данные из CSV кладутся внутрь файла (.hyper).
+Схемы формата: https://github.com/tableau/tableau-document-schemas. Прохождение схемы
+не гарантирует, что Tableau откроет файл, поэтому итог проверяется в Tableau.
 """
 import argparse
+import csv
+import datetime
+import os
+import tempfile
 import uuid
+import zipfile
 from xml.sax.saxutils import escape, quoteattr as q
 
-DS, CONN, TABLE, OBJ = "federated.adsdataset", "textscan.adsdataset", "dataset.csv", "dataset.csv_1"
+DS, CONN, TABLE, OBJ = "federated.adsdataset", "hyper.adsdataset", "dataset.csv", "dataset.csv_1"
 PARAM = "[Parameters].[Parameter 1]"
+HYPER = "Data/Extracts/dataset.hyper"
 NUM, DEC, PCT2, PCT4 = "n#,##0;-#,##0", "n#,##0.00;-#,##0.00", "p0.00%", "p0.0000%"
 RAW = [  # поле, тип, подпись, формат
     ("ad_date", "date", None, None), ("source", "string", None, None), ("campaign_name", "string", None, None),
@@ -82,19 +90,18 @@ def calc_column(cap):
             f"role='measure' type='{kind}'><calculation class='tableau' formula={text}/></column>")
 
 
-def datasource(data_dir):
-    columns = "".join(f"<column datatype='{r[1]}' name='{r[0]}' ordinal='{i}'/>" for i, r in enumerate(RAW))
-    relation = (f"<relation connection='{CONN}' name='{TABLE}' table='[dataset#csv]' type='table'>"
-                f"<columns character-set='UTF-8' header='yes' locale='en_US' separator=','>{columns}</columns></relation>")
+def datasource():
+    relation = f"<relation connection='{CONN}' name='Extract' table='[Extract].[Extract]' type='table'/>"
     meta = "".join(
         f"<metadata-record class='column'><remote-name>{n}</remote-name><remote-type>{REMOTE_TYPE[t]}</remote-type>"
-        f"<local-name>[{n}]</local-name><parent-name>[{TABLE}]</parent-name><remote-alias>{n}</remote-alias><ordinal>{i}</ordinal>"
+        f"<local-name>[{n}]</local-name><parent-name>[Extract]</parent-name><remote-alias>{n}</remote-alias><ordinal>{i}</ordinal>"
         f"<local-type>{t}</local-type><aggregation>{AGG[t]}</aggregation><contains-null>true</contains-null>"
         f"<object-id>[{OBJ}]</object-id></metadata-record>"
         for i, (n, t, _, _) in enumerate(RAW))
+    named = (f"<connection authentication='auth-none' class='hyper' dbname='{HYPER}' default-settings='yes' schema='Extract' "
+             "server='' sslmode='' tablename='Extract' username='tableau_internal_user'/>")
     return (f"<datasource caption='dataset' inline='true' name='{DS}' version='18.1'><connection class='federated'><named-connections>"
-            f"<named-connection caption='dataset' name='{CONN}'><connection class='textscan' directory={q(data_dir)} "
-            f"filename='{TABLE}' password='' server=''/></named-connection></named-connections>{relation}"
+            f"<named-connection caption='dataset' name='{CONN}'>{named}</named-connection></named-connections>{relation}"
             f"<metadata-records>{meta}</metadata-records></connection><aliases enabled='yes'/>"
             + "".join(raw_column(r[0]) for r in RAW if r[2]) + "".join(calc_column(c[0]) for c in CALCS)
             + "<layout dim-ordering='alphabetic' measure-ordering='alphabetic' show-structure='true'/>"
@@ -154,21 +161,52 @@ def window(name):
             f"</cards><simple-id uuid='{uid('window/' + name)}'/></window>")
 
 
-def build(data_dir):
+def build():
     sheet = "Check"
+    # Формат 18.1: в формате 26.3 Tableau Public 2026.3 отклоняет файл из-за внутренней схемы
+    features = ("AnimationOnByDefault", "MarkAnimation", "ObjectModelEncapsulateLegacy", "ObjectModelTableType",
+                "SchemaViewerObjectModel", "SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers")
     return ("<?xml version='1.0' encoding='utf-8' ?>\n"
-            "<workbook original-version='26.3' source-build='0.0.0 (0000.0.0.0)' source-platform='win' version='26.3' "
+            "<workbook original-version='18.1' source-build='2026.3.0 (20263.26.1120.1648)' source-platform='win' version='18.1' "
             "xmlns:user='http://www.tableausoftware.com/xml/user'>\n"
-            "<document-format-change-manifest><ManifestByVersion/></document-format-change-manifest>\n"
+            f"<document-format-change-manifest>{''.join(f'<{x}/>' for x in features)}</document-format-change-manifest>\n"
+            "<preferences><preference name='ui.encoding.shelf.height' value='24'/><preference name='ui.shelf.height' value='26'/></preferences>\n"
             "<datasources>"
             f"<datasource hasconnection='false' inline='true' name='Parameters' version='18.1'><aliases enabled='yes'/>{param_column()}</datasource>\n"
-            f"{datasource(data_dir)}</datasources>\n<worksheets>{check_sheet(sheet)}</worksheets>\n<windows>{window(sheet)}</windows>\n</workbook>\n")
+            f"{datasource()}</datasources>\n<worksheets>{check_sheet(sheet)}</worksheets>\n<windows>{window(sheet)}</windows>\n</workbook>\n")
+
+
+def write_hyper(csv_path, hyper_path):
+    """Копия CSV в формате extract. Возвращает число строк."""
+    import tableauhyperapi as h
+    sql = {"date": h.SqlType.date(), "string": h.SqlType.text(), "integer": h.SqlType.big_int()}
+    conv = {"date": datetime.date.fromisoformat, "string": str, "integer": int}
+    with open(csv_path, encoding="utf-8-sig", newline="") as f:
+        rows = [[conv[t](r[n]) if r[n] else None for n, t, _, _ in RAW] for r in csv.DictReader(f)]
+    table = h.TableDefinition(h.TableName("Extract", "Extract"), [h.TableDefinition.Column(n, sql[t]) for n, t, _, _ in RAW])
+    with h.HyperProcess(h.Telemetry.DO_NOT_SEND_USAGE_DATA_TO_TABLEAU, parameters={"log_config": ""}) as hp:
+        with h.Connection(hp.endpoint, hyper_path, h.CreateMode.CREATE_AND_REPLACE) as c:
+            c.catalog.create_schema("Extract")
+            c.catalog.create_table(table)
+            with h.Inserter(c, table) as ins:
+                ins.add_rows(rows)
+                ins.execute()
+            return c.execute_scalar_query('select count(*) from "Extract"."Extract"')
+
+
+def package(csv_path, out):
+    with tempfile.TemporaryDirectory() as tmp:
+        hyper = os.path.join(tmp, "dataset.hyper")
+        n = write_hyper(csv_path, hyper)
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr(os.path.splitext(os.path.basename(out))[0] + ".twb", build())
+            z.write(hyper, HYPER)
+    return n
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--data-dir", required=True)
+    p.add_argument("--csv", required=True)
     p.add_argument("--out", required=True)
     a = p.parse_args()
-    with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(build(a.data_dir.replace("\\", "/")))
+    print("строк в extract:", package(a.csv, a.out))
