@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Собирает .twbx: данные (extract), вычисляемые поля, параметр и контрольный лист.
+"""Собирает .twbx: данные (extract), вычисляемые поля, параметр, листы, дашборд и action.
 
   pip install tableauhyperapi
   python build_workbook.py --csv dataset.csv --out workbook.twbx
@@ -12,9 +12,11 @@ import argparse
 import csv
 import datetime
 import os
+import re
 import tempfile
 import uuid
 import zipfile
+from urllib.parse import quote
 from xml.sax.saxutils import escape, quoteattr as q
 
 DS, CONN, TABLE, OBJ = "federated.adsdataset", "hyper.adsdataset", "dataset.csv", "dataset.csv_1"
@@ -100,11 +102,14 @@ def datasource():
         for i, (n, t, _, _) in enumerate(RAW))
     named = (f"<connection authentication='auth-none' class='hyper' dbname='{HYPER}' default-settings='yes' schema='Extract' "
              "server='' sslmode='' tablename='Extract' username='tableau_internal_user'/>")
+    colors = "".join(f"<map to='{c}'><bucket>&quot;{s}&quot;</bucket></map>" for s, c in SOURCE_COLOR.items())
     return (f"<datasource caption='dataset' inline='true' name='{DS}' version='18.1'><connection class='federated'><named-connections>"
             f"<named-connection caption='dataset' name='{CONN}'>{named}</named-connection></named-connections>{relation}"
             f"<metadata-records>{meta}</metadata-records></connection><aliases enabled='yes'/>"
             + "".join(raw_column(r[0]) for r in RAW if r[2]) + "".join(calc_column(c[0]) for c in CALCS)
+            + raw_column("source") + dim("source")[1]
             + "<layout dim-ordering='alphabetic' measure-ordering='alphabetic' show-structure='true'/>"
+            f"<style><style-rule element='mark'><encoding attr='color' field='{dim('source')[0]}' type='palette'>{colors}</encoding></style-rule></style>"
             f"<object-graph><objects><object caption='{TABLE}' id='{OBJ}'><properties context=''>{relation}</properties></object></objects></object-graph>"
             "</datasource>")
 
@@ -135,45 +140,272 @@ def instance(cap):
                  f"type='{'nominal' if text else 'quantitative'}'/>")
 
 
-def check_sheet(name):
-    """Один лист, где все показатели подписаны текстом: сверяется с эталоном по одному скриншоту."""
-    show = [("Spend", "total_spend"), ("Impressions", "total_impressions"), ("Clicks", "total_clicks"), ("Leads", "total_leads")]
-    show += [(c[0], c[0]) for c in CALCS if c[0] not in ("monthly_leads", "monthly_spend", "Selected Metric")]
-    raws, calcs, param = deps([f for _, f in show] + ["Selected Metric"])
-    inst = [instance(f) for _, f in show]
-    runs = "".join(f"<run>{escape(label)}:  </run><run bold='true'>&lt;[{DS}].{i[0]}&gt;</run><run>\u00c6&#10;</run>"
-                   for (label, _), i in zip(show, inst))
-    body = "".join([raw_column(r) for r in raws] + [calc_column(c) for c in calcs] + [i[1] for i in inst])
-    pdep = f"<datasource-dependencies datasource='Parameters'>{param_column()}</datasource-dependencies>" if param else ""
-    return (f"<worksheet name={q(name)}><table><view><datasources><datasource caption='dataset' name='{DS}'/><datasource name='Parameters'/></datasources>"
-            f"{pdep}<datasource-dependencies datasource='{DS}'>{body}</datasource-dependencies><aggregation value='true'/></view><style/>"
-            "<panes><pane><view><breakdown value='auto'/></view><mark class='Text'/><encodings>"
-            + "".join(f"<text column='[{DS}].{i[0]}'/>" for i in inst)
-            + f"</encodings><customized-label><formatted-text>{runs}</formatted-text></customized-label></pane></panes><rows/><cols/></table>"
+# Тёмная тема. Facebook и Google одинаковы на всех листах, для Spend и Leads взяты другие цвета, чтобы не путать
+WHITE, MUTED, LINE, PAGE = "#ffffff", "#aab0c0", "#2a2f42", "#0f111a"
+TIP_NAME, TIP_VALUE = "#666666", "#191919"  # всплывающая подсказка остаётся на белом фоне
+SOURCE_COLOR = {"Facebook": "#0a9bf5", "Google": "#f47230"}
+SPEND, LEADS = "#b84df5", "#2ee6a6"
+RANK_GRADIENT = ("#6a2bd9", "#c23df0", "#ff2ea6")
+KPI_BORDER = ("#b84df5", "#ff2ea6", "#f47230", "#ffd23f", "#2ee6a6", "#0a9bf5")
+
+DASH = "Marketing Performance Dashboard"
+SCATTER, TREND, SPEND_LEADS, RANKING, CORR_SHEET = (
+    "Campaign Efficiency Analysis", "Metric Trend", "Spend vs Leads Analysis", "Campaign Ranking", "Correlation")
+KPIS = [("Spend", "total_spend"), ("Impressions", "total_impressions"), ("Clicks", "total_clicks"), ("Leads", "total_leads")]
+KPIS += [(m, m) for m in ("CTR", "CPC", "CPL", "CPM", "ROMI")]
+# Поле, способ (derivation), имя на листе, подпись фильтра на дашборде
+FILTERS = [("ad_date", "MY", "Period (month, year)"), ("source", "None", "Source"), ("campaign_name", "None", "Campaign"),
+           ("adset_name", "None", "Ad set"), ("utm_campaign", "None", "UTM campaign")]
+DERIVED = {"None": ("none", "nk", "nominal"), "MY": ("my", "ok", "ordinal"), "Month-Trunc": ("tmn", "qk", "quantitative")}
+
+
+def dim(field, how="None"):
+    """Имя и определение измерения на листе: как есть, месяц с годом (MY) или начало месяца."""
+    short, suffix, kind = DERIVED[how]
+    ref = f"[{short}:{field}:{suffix}]"
+    return ref, f"<column-instance column='[{field}]' derivation='{how}' name='{ref}' pivot='key' type='{kind}'/>"
+
+
+def full(inst):
+    return f"[{DS}].{inst[0]}"
+
+
+def text(*runs):
+    """Текст из кусков (строка, атрибуты). Поле вставляется как <[источник].[поле]>, перенос строки как Æ."""
+    return "<formatted-text>" + "".join(
+        "<run>\u00c6&#10;</run>" if t == "\n" else f"<run{''.join(f' {k}={q(str(v))}' for k, v in a.items())}>{escape(t)}</run>"
+        for t, a in runs) + "</formatted-text>"
+
+
+def rule(element, *formats):
+    """formats: (attr, value) или (attr, value, поле, полка)."""
+    body = "".join(f"<format attr='{f[0]}'" + (" class='0'" if len(f) > 3 else "") + (f" field={q(f[2])}" if len(f) > 2 else "")
+                   + (f" scope='{f[3]}'" if len(f) > 3 else "") + f" value={q(f[1])}/>" for f in formats)
+    return f"<style-rule element='{element}'>{body}</style-rule>"
+
+
+def pane(mark, encodings=(), label="", tooltip="", formats=(), extra=""):
+    enc = "".join(f"<{tag} column='{full(i)}'/>" for tag, i in encodings)
+    return (f"<pane{extra} selection-relaxation-option='selection-relaxation-allow'><view><breakdown value='auto'/></view><mark class='{mark}'/>"
+            + (f"<encodings>{enc}</encodings>" if enc else "")
+            + (f"<customized-tooltip>{tooltip}</customized-tooltip>" if tooltip else "")
+            + (f"<customized-label>{label}</customized-label>" if label else "")
+            + (f"<style>{rule('mark', *formats)}</style>" if formats else "") + "</pane>")
+
+
+def filters_xml():
+    """Общие фильтры. context='true': иначе FIXED в monthly_spend и monthly_leads их не учтёт и корреляция не изменится."""
+    return "".join(
+        f"<filter class='categorical' column='{full(dim(f, how))}' context='true' filter-group='{i}'>"
+        f"<groupfilter function='level-members' level='{dim(f, how)[0]}' user:ui-enumeration='all' user:ui-marker='enumerate'/></filter>"
+        for i, (f, how, _) in enumerate(FILTERS, 2))
+
+
+def view_deps(caps, instances, param):
+    raws, calcs, uses_param = deps(caps)
+    pdep = f"<datasource-dependencies datasource='Parameters'>{param_column()}</datasource-dependencies>" if param or uses_param else ""
+    body = [raw_column(r) for r in raws] + [calc_column(c) for c in calcs] + sorted({i[1] for i in instances})
+    head = (f"<datasources><datasource caption='dataset' name='{DS}'/>" + ("<datasource name='Parameters'/>" if pdep else "") + "</datasources>")
+    return head + pdep + f"<datasource-dependencies datasource='{DS}'>{''.join(body)}</datasource-dependencies>"
+
+
+def merge(style):
+    """Tableau ждёт по одному style-rule на элемент: собирает повторы вместе."""
+    rules = {}
+    for element, body in re.findall(r"<style-rule element='([^']+)'>(.*?)</style-rule>", style):
+        rules[element] = rules.get(element, "") + body
+    return "".join(f"<style-rule element='{e}'>{b}</style-rule>" for e, b in rules.items())
+
+
+THEME = "".join([
+    rule("worksheet", ("color", MUTED)), rule("table", ("background-color", PAGE)),
+    rule("gridline", ("stroke-color", LINE)), rule("zeroline", ("stroke-color", LINE)),
+    rule("header", ("color", WHITE)),
+])
+
+
+def sheet(name, title, measures, panes, dims=(), rows="", cols="", style="", sort=""):
+    """measures: поля для расчёта, dims: определения измерений. Общие фильтры добавляются на каждый лист."""
+    flt = [dim(f, how) for f, how, _ in FILTERS]
+    caps = list(measures) + [f for f, _, _ in FILTERS]
+    slices = "".join(f"<column>{full(i)}</column>" for i in flt)
+    return (f"<worksheet name={q(name)}><layout-options><title>{title}</title></layout-options><table><view>"
+            + view_deps(caps, [instance(m) for m in measures] + list(dims) + flt, PARAM in title)
+            + f"{filters_xml()}{sort}<slices>{slices}</slices><aggregation value='true'/></view>"
+            f"<style>{merge(style + THEME)}</style><panes>{panes}</panes><rows>{rows}</rows><cols>{cols}</cols></table>"
             f"<simple-id uuid='{uid('sheet/' + name)}'/></worksheet>")
+
+
+H1 = {"bold": "true", "fontsize": 12, "fontcolor": WHITE}
+SUB = {"fontsize": 9, "fontcolor": MUTED}
+NAMECOL, VALCOL = {"fontcolor": TIP_NAME}, {"bold": "true", "fontcolor": TIP_VALUE}
+METRIC = f"<{PARAM}>"
+BR = ("\n", {})
+
+
+def number_sheet(name, caption, cap, size):
+    """Карточка с одним числом: подпись в заголовке листа, значение в тексте."""
+    i = instance(cap)
+    look = {"bold": "true", "fontsize": size, "fontcolor": WHITE, "fontalignment": 1}
+    return sheet(name, text((caption, {"fontsize": 9, "fontcolor": MUTED, "fontalignment": 1})), [cap],
+                 pane("Text", [("text", i)], label=text((f"<{full(i)}>", look)),
+                      tooltip=text((f"{caption}: ", NAMECOL), (f"<{full(i)}>", VALCOL)), formats=[("mark-labels-show", "true")]),
+                 style=rule("cell", ("text-align", "center"), ("vertical-align", "center"), ("font-size", str(size)), ("font-weight", "bold"), ("color", WHITE)))
+
+
+def tip(*pairs):
+    runs = []
+    for label, i in pairs:
+        runs += ([BR] if runs else []) + [(label + ": ", NAMECOL), (f"<{full(i)}>", VALCOL)]
+    return text(*runs)
+
+
+def gradient(metric):
+    colors = "".join(f"<color>{c}</color>" for c in RANK_GRADIENT)
+    return (f"<style-rule element='mark'><encoding attr='color' field='{full(metric)}' type='custom-interpolated'>"
+            f"<color-palette custom='true' name='' type='ordered-sequential'>{colors}</color-palette></encoding></style-rule>"
+            "<style-rule element='worksheet'><format attr='display-field-labels' scope='rows' value='false'/></style-rule>")
+
+
+def chart_sheets():
+    month, src, camp = dim("ad_date", "Month-Trunc"), dim("source"), dim("campaign_name")
+    spend, leads = instance("total_spend"), instance("total_leads")
+    metric, label = instance("Selected Metric"), instance("Selected Metric Label")
+    months = [("text-format", "*mmm yyyy", full(month))]
+    no_date_title = ("title", "", full(month), "cols")
+    tip_metric = (METRIC, label)
+
+    yield sheet(
+        SPEND_LEADS,
+        text(("Spend vs Leads Analysis", H1), BR, ("Spend", {**SUB, "bold": "true", "fontcolor": SPEND}), (" (bars) and ", SUB),
+             ("Leads", {**SUB, "bold": "true", "fontcolor": LEADS}), (" (line) by month", SUB)),
+        ["total_spend", "total_leads"],
+        pane("Automatic")
+        + pane("Bar", tooltip=tip(("Month", month), ("Spend", spend)), formats=[("mark-color", SPEND)], extra=f" id='1' y-axis-name='{full(spend)}'")
+        + pane("Line", tooltip=tip(("Month", month), ("Leads", leads)), formats=[("mark-color", LEADS)], extra=f" id='2' y-axis-name='{full(leads)}'"),
+        dims=[month], rows=f"({full(spend)} + {full(leads)})", cols=full(month),
+        style=rule("axis", ("title", "Spend", full(spend), "rows"), ("title", "Leads", full(leads), "rows"), no_date_title) + rule("label", *months))
+
+    yield sheet(
+        TREND, text(("Metric Trend: ", H1), (METRIC, H1), BR, ("by month, Facebook and Google separately", SUB)),
+        ["Selected Metric", "Selected Metric Label"],
+        pane("Line", [("color", src), ("text", label)], label=text((f"<{full(label)}>", {"fontsize": 8, "fontcolor": WHITE})),
+             tooltip=tip(("Month", month), ("Source", src), tip_metric),
+             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("mark-labels-mode", "line-ends")]),
+        dims=[month, src], rows=full(metric), cols=full(month),
+        style=rule("axis", ("title", "Selected Metric", full(metric), "rows"), no_date_title) + rule("label", *months))
+
+    yield sheet(
+        RANKING, text(("Campaign Ranking: ", H1), (METRIC, H1), BR, ("highest value first", SUB)),
+        ["Selected Metric", "Selected Metric Label"],
+        pane("Bar", [("color", metric), ("text", label)], label=text((f"<{full(label)}>", {"fontsize": 9, "fontcolor": WHITE})), tooltip=tip(("Campaign", camp), tip_metric),
+             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "false")]),
+        dims=[camp], rows=full(camp), cols=full(metric),
+        style=rule("axis", ("title", "Selected Metric", full(metric), "cols")) + gradient(metric),
+        sort=f"<computed-sort column='{full(camp)}' direction='DESC' using='{full(metric)}'/>")
+
+    yield sheet(
+        SCATTER, text(("Campaign Efficiency Analysis: Spend vs ", H1), (METRIC, H1), BR,
+                      ("Point size = Leads. Click a campaign to filter Metric Trend and Spend vs Leads", SUB)),
+        ["total_spend", "total_leads", "Selected Metric", "Selected Metric Label"],
+        pane("Circle", [("color", src), ("size", leads), ("lod", camp), ("text", camp), ("tooltip", label)],
+             label=text((f"<{full(camp)}>", {"fontsize": 8, "fontcolor": WHITE})),
+             tooltip=tip(("Campaign", camp), ("Source", src), ("Spend", spend), tip_metric, ("Leads", leads)),
+             formats=[("mark-labels-show", "true"), ("mark-labels-cull", "true"), ("mark-transparency", "200"), ("has-stroke", "true"),
+                      ("stroke-color", PAGE)]),
+        dims=[src, camp], rows=full(metric), cols=full(spend),
+        style=rule("axis", ("title", "Spend", full(spend), "cols"), ("title", "Selected Metric", full(metric), "rows")))
+
+
+WIDTH, HEIGHT = 1400, 1060
+
+
+def dashboard():
+    ids = iter(range(1, 1000))
+    def zone(x, y, w, h, attrs="", inner="", *look):
+        """Координаты в пикселях, в файле доли от 100000."""
+        style = "".join(f"<format attr='{k}' value='{v}'/>" for k, v in look)
+        return (f"<zone h='{round(h * 100000 / HEIGHT)}' id='{next(ids)}' w='{round(w * 100000 / WIDTH)}' "
+                f"x='{round(x * 100000 / WIDTH)}' y='{round(y * 100000 / HEIGHT)}'{attrs}>{inner}"
+                + (f"<zone-style>{style}</zone-style>" if style else "") + "</zone>")
+    card = [("border-color", LINE), ("border-style", "solid"), ("border-width", "1"), ("background-color", PAGE), ("margin", "4")]
+    plain = [("border-color", "#000000"), ("border-style", "none"), ("border-width", "0"), ("margin", "4")]
+    fit = "<layout-cache type-h='scalable' type-w='scalable'/>"
+    put = lambda name, *box, border=LINE: zone(*box, f" name={q(name)}", fit, ("border-color", border), *card[1:])
+    row = lambda x, y, w, h, inner, fixed="", even="": zone(x, y, w, h, f"{fixed} {even} param='horz' type-v2='layout-flow'", inner)
+    fixed = lambda px: f" fixed-size='{px}' is-fixed='true'"
+    small = {"fontsize": 9, "fontcolor": MUTED}
+    L, W = 8, WIDTH - 16
+
+    head = zone(L, 8, W, 60, fixed(60) + " forceUpdate='true' type-v2='text'",
+                text((" ".join(DASH.upper()).replace("   ", "     "), {"bold": "true", "fontsize": 20, "fontcolor": WHITE, "fontalignment": 1}), BR,
+                     ("Facebook Ads and Google Ads. Spend, traffic, leads and campaign efficiency", {"fontsize": 10, "fontcolor": MUTED, "fontalignment": 1})), *plain)
+    cell = W / (len(FILTERS) + 2)
+    controls = "".join(
+        zone(L + n * cell, 68, cell, 62, f" custom-title='true' mode='checkdropdown' name={q(SPEND_LEADS)} param='{full(dim(f, how))}' type-v2='filter'",
+             text((title, small)), *plain) for n, (f, how, title) in enumerate(FILTERS))
+    controls += zone(L + 5 * cell, 68, cell, 62, f" custom-title='true' mode='compact' param='{PARAM}' type-v2='paramctrl'", text(("Select Metric", small)), *plain)
+    controls += zone(L + 6 * cell, 68, cell, 62, f" name={q(SCATTER)} param='{full(dim('source'))}' type-v2='color'", "", *plain)
+    kpi = W / len(KPIS)
+    cards = "".join(put(f"KPI {n}", L + i * kpi, 130, kpi, 86, border=KPI_BORDER[i % len(KPI_BORDER)]) for i, (n, _) in enumerate(KPIS))
+    top = put(SPEND_LEADS, L, 216, W / 2, 396) + put(TREND, L + W / 2, 216, W / 2, 396)
+    low = put(RANKING, L, 612, W / 2, 440) + put(SCATTER, L + W / 2, 612, W / 2, 440)
+    even = "layout-strategy-id='distribute-evenly'"
+    body = (head + row(L, 68, W, 62, controls, fixed(62), even) + row(L, 130, W, 86, cards, fixed(86), even)
+            + row(L, 216, W, 396, top, "", even) + row(L, 612, W, 440, low, "", even))
+    tree = zone(0, 0, WIDTH, HEIGHT, " type-v2='layout-basic'", zone(L, 8, W, HEIGHT - 16, " param='vert' type-v2='layout-flow'", body),
+                ("background-color", PAGE))
+    floating = put(CORR_SHEET, L + W / 2 - 196, 224, 184, 54)  # поверх графика Spend vs Leads
+
+    flt = [dim(f, how) for f, how, _ in FILTERS]
+    dep = view_deps([f for f, _, _ in FILTERS], flt, True)
+    look = "".join(rule(e, ("color", c)) for e, c in (("quick-filter-title", MUTED), ("parameter-ctrl-title", MUTED), ("legend-title", MUTED), ("legend", WHITE)))
+    look += rule("table", ("background-color", PAGE))
+    return (f"<dashboard name={q(DASH)}><style>{look}</style><size maxheight='{HEIGHT}' maxwidth='{WIDTH}' minheight='{HEIGHT}' minwidth='{WIDTH}'/>"
+            f"{dep}<zones>{tree}{floating}</zones><simple-id uuid='{uid('dashboard')}'/></dashboard>")
+
+
+def action(names):
+    """Клик по кампании на scatter фильтрует только Metric Trend и Spend vs Leads Analysis."""
+    others = ",".join(n for n in names if n not in (TREND, SPEND_LEADS))
+    link = f"tsl:{quote(DASH)}?{quote(f'[{DS}].[campaign_name]')}~s0=<[campaign_name]~na>"
+    return ("<actions><action caption='Filter by campaign' name='[Action1]'><activation auto-clear='true' type='on-select'/>"
+            f"<source dashboard={q(DASH)} type='sheet' worksheet={q(SCATTER)}/>"
+            f"<link caption='Filter by campaign' delimiter=',' escape='\\' expression={q(link)} include-null='true' multi-select='true' url-escape='true'/>"
+            f"<command command='tsc:tsl-filter'><param name='exclude' value={q(others)}/><param name='target' value={q(DASH)}/></command></action></actions>")
 
 
 def window(name):
     top = "".join(f"<strip size='2147483647'><card type='{t}'/></strip>" for t in ("columns", "rows", "title"))
-    return (f"<window class='worksheet' maximized='true' name={q(name)}><cards>"
+    return (f"<window class='worksheet' name={q(name)}><cards>"
             "<edge name='left'><strip size='160'><card type='pages'/><card type='filters'/><card type='marks'/></strip></edge>"
             f"<edge name='top'>{top}</edge><edge name='right'><strip size='200'><card param='{PARAM}' type='parameter'/></strip></edge>"
             f"</cards><simple-id uuid='{uid('window/' + name)}'/></window>")
 
 
+def dashboard_window(names):
+    points = "".join(f"<viewpoint name={q(n)}><zoom type='entire-view'/></viewpoint>" for n in names)
+    return (f"<window class='dashboard' maximized='true' name={q(DASH)}><viewpoints>{points}</viewpoints><active id='-1'/>"
+            f"<simple-id uuid='{uid('window/dashboard')}'/></window>")
+
+
 def build():
-    sheet = "Check"
+    sheets = [number_sheet(f"KPI {n}", n, cap, 16) for n, cap in KPIS]
+    sheets.append(number_sheet(CORR_SHEET, "Correlation of monthly Spend and Leads", "corr leads spend", 13))
+    sheets += chart_sheets()
+    names = [f"KPI {n}" for n, _ in KPIS] + [CORR_SHEET, SPEND_LEADS, TREND, RANKING, SCATTER]
     # Формат 18.1: в формате 26.3 Tableau Public 2026.3 отклоняет файл из-за внутренней схемы
     features = ("AnimationOnByDefault", "MarkAnimation", "ObjectModelEncapsulateLegacy", "ObjectModelTableType",
                 "SchemaViewerObjectModel", "SheetIdentifierTracking", "WindowsPersistSimpleIdentifiers")
     return ("<?xml version='1.0' encoding='utf-8' ?>\n"
-            "<workbook original-version='18.1' source-build='2026.3.0 (20263.26.1120.1648)' source-platform='win' version='18.1' "
+            "<workbook original-version='18.1' source-build='2026.3.0 (20263.26.1120.1648)' source-platform='win' version='18.1' locale='en_US' "
             "xmlns:user='http://www.tableausoftware.com/xml/user'>\n"
             f"<document-format-change-manifest>{''.join(f'<{x}/>' for x in features)}</document-format-change-manifest>\n"
             "<preferences><preference name='ui.encoding.shelf.height' value='24'/><preference name='ui.shelf.height' value='26'/></preferences>\n"
             "<datasources>"
             f"<datasource hasconnection='false' inline='true' name='Parameters' version='18.1'><aliases enabled='yes'/>{param_column()}</datasource>\n"
-            f"{datasource()}</datasources>\n<worksheets>{check_sheet(sheet)}</worksheets>\n<windows>{window(sheet)}</windows>\n</workbook>\n")
+            f"{datasource()}</datasources>\n{action(names)}\n<worksheets>{''.join(sheets)}</worksheets>\n<dashboards>{dashboard()}</dashboards>\n"
+            f"<windows>{dashboard_window(names)}{''.join(map(window, names))}</windows>\n</workbook>\n")
 
 
 def write_hyper(csv_path, hyper_path):

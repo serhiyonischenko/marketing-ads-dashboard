@@ -131,6 +131,17 @@ def run(path):
     for label, fields in FILTERS.items():
         add(not any(f in p for p in params("filter") for f in fields), f"W32 фильтр {label}", "есть", "фильтра на дашборде нет")
     add(not params("paramctrl"), "W33 параметр на дашборде", "есть", "переключатель Select Metric не показан")
+    # Фильтр может стоять на дашборде и при этом действовать не на все листы
+    groups = lambda s: {(human(f.get("column")).lower(), f.get("filter-group")) for f in sheets[s].iter("filter") if f.get("filter-group")}
+    on_dash = [s for s in placed if s in sheets]
+    for label, fields in FILTERS.items():
+        own = {s: next((g for c, g in groups(s) if any(f in c for f in fields)), None) for s in on_dash}
+        lost = sorted(s for s, g in own.items() if g is None)
+        add(lost, f"W34 охват фильтра {label}", "все листы дашборда", f"не действует на: {lost}")
+        add(len({g for g in own.values() if g}) > 1, f"W35 общий фильтр {label}", "один на все листы", "на листах разные фильтры")
+    for s in corr_sheet:
+        loose = [f.get("column") for f in sheets[s].iter("filter") if f.get("context") != "true"]
+        add(loose, "W36 корреляция и фильтры", "фильтры в контексте", f"FIXED не учтёт фильтры вне контекста: {human(str(loose))}", "WARN")
     acts = [a for a in root.iterfind("actions/action") if a.find("source") is not None
             and norm(a.find("source").get("worksheet")) == norm(CHARTS[3])]
     if not acts:

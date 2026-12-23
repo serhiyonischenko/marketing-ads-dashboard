@@ -3,15 +3,15 @@
 
   python selftest.py
 
-Все данные синтетические. Воркбук-образец собран вручную по известной структуре TWB,
-на настоящем файле из Tableau вахтёр воркбука ещё не откалиброван.
+Данные синтетические. Воркбук-образец собирает tools/build_workbook.py, тот же код, что и настоящий.
 """
 import csv, os, sys, tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check_dataset as cd, compare_tableau as ct, lint_workbook as lw
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "tools")]
+import build_workbook as bw, check_dataset as cd, compare_tableau as ct, lint_workbook as lw
 
-FX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+FX = os.path.join(HERE, "fixtures")
 DS, CTL = os.path.join(FX, "dataset_synthetic.csv"), os.path.join(FX, "control_synthetic.csv")
 TMP = tempfile.mkdtemp()
 rows, head = cd.read_csv(DS)
@@ -84,7 +84,7 @@ expect("корреляция взвешена по строкам", readings(**{
 expect("KPI не снят с экрана", readings(CPM=None), "CPM")
 
 print("\nВоркбук")
-twb = open(os.path.join(FX, "workbook_synthetic.twb"), encoding="utf-8").read()
+twb = bw.build()
 
 
 def book(old=None, new=""):
@@ -96,20 +96,35 @@ def book(old=None, new=""):
     return lw.run(path)
 
 
+CTR = "SUM([total_clicks]) / SUM([total_impressions])"
+utm = f"[{bw.DS}].[none:utm_campaign:nk]"
+
+
+def on_sheet(name, old, new=""):
+    """Портит только один лист."""
+    a = twb.index(f'<worksheet name="{name}">')
+    b = twb.index("</worksheet>", a)
+    if old not in twb[a:b]:
+        raise SystemExit(f"на листе {name} нет: {old}")
+    return book(twb[a:b], twb[a:b].replace(old, new))
+
+
 expect("правильный воркбук", book(), None)
-expect("построчное деление CTR", book("SUM([total_clicks])/SUM([total_impressions])", "[total_clicks]/[total_impressions]"), "W01 CTR")
-expect("CTR с *100", book("SUM([total_clicks])/SUM([total_impressions])", "SUM([total_clicks])/SUM([total_impressions])*100"), "W02 CTR")
-expect("ROMI от выручки не по ТЗ", book("SUM([total_value])/SUM([total_spend])", "(SUM([total_value])-SUM([total_spend]))/SUM([total_spend])"), "W01 ROMI")
-expect("месяц без года", book("DATETRUNC('month',[ad_date])", "MONTH([ad_date])"), "W04")
-expect("по умолчанию не CPL", book("value='&quot;CPL&quot;' param-domain", "value='&quot;CTR&quot;' param-domain"), "W11")
-expect("метрика забыта в параметре", book("<member value='&quot;ROMI&quot;'/>"), "W10")
-expect("размер точек не по лидам", book("<size column='[ds].[sum:total_leads:qk]'/>"), "W26 scatter size")
+expect("построчное деление CTR", book(CTR, "[total_clicks] / [total_impressions]"), "W01 CTR")
+expect("CTR с *100", book(CTR, CTR + " * 100"), "W02 CTR")
+expect("ROMI от прибыли не по ТЗ", book("SUM([total_value]) / SUM([total_spend])", "(SUM([total_value])-SUM([total_spend]))/SUM([total_spend])"), "W01 ROMI")
+expect("месяц без года", book("DATETRUNC('month', [ad_date])", "MONTH([ad_date])"), "W04")
+expect("по умолчанию не CPL", book("""value='"CPL"'><calc""", """value='"CTR"'><calc"""), "W11")
+expect("метрика забыта в параметре", book("""<member value='"ROMI"'/>"""), "W10")
+expect("размер точек не по лидам", on_sheet("Campaign Efficiency Analysis", f"<size column='[{bw.DS}].[sum:total_leads:qk]'/>"), "W26 scatter size")
 expect("нет сортировки", book("direction='DESC'", "direction='ASC'"), "W25")
-expect("нет фильтра utm", book("<zone type-v2='filter' param='[ds].[none:utm_campaign:nk]'/>"), "W32")
+expect("нет фильтра utm на дашборде", book(f"param='{utm}' type-v2='filter'", f"param='{utm}' type-v2='text'"), "W32")
+expect("фильтр utm действует не на все листы", on_sheet("Metric Trend", f"<filter class='categorical' column='{utm}'", "<filter class='categorical' column='x'"), "W34")
+expect("на листе отдельный фильтр source", on_sheet("Metric Trend", "filter-group='3'", "filter-group='9'"), "W35")
 expect("параметр не показан", book("type-v2='paramctrl'", "type-v2='text'"), "W33")
-expect("action без campaign_name", book("%5Bnone%3Acampaign_name%3Ank%5D", "%5Bnone%3Asource%3Ank%5D"), "W41")
-expect("action не действует на Metric Trend", book("value='Campaign Ranking'", "value='Campaign Ranking,Metric Trend'"), "W42")
-expect("скрытый лист", book("name='corr'/>", "name='corr' hidden='true'/>"), "W27")
+expect("action без campaign_name", book("%5Bcampaign_name%5D~s0=&lt;[campaign_name]", "%5Bsource%5D~s0=&lt;[source]"), "W41")
+expect("action не действует на Metric Trend", book("Correlation,Campaign Ranking", "Correlation,Metric Trend,Campaign Ranking"), "W42")
+expect("скрытый лист", book("""<window class='worksheet' name="Correlation">""", """<window class='worksheet' hidden='true' name="Correlation">"""), "W27")
 
 print("\nПропущено ошибок:", failed)
 sys.exit(bool(failed))
