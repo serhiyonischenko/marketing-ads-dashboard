@@ -157,6 +157,7 @@ SOURCE_COLOR = {"Facebook": "#1fb6ff", "Google": "#ff8a1f"}
 SPEND, LEADS = "#d04bff", "#39ffb0"
 RANK_GRADIENT = ("#c23dff", "#ff2ea6", "#ff6b6b", "#ffe14d", "#39ffb0")  # от первого места к последнему
 SPEND_GRADIENT = ("#6a3dff", "#b84dff", "#ff2ea6", "#ff7ac6")  # от меньших трат к большим
+CONTROL = "#2a1b5e"  # подложка фильтров
 CLEAR = "#00000000"  # листы прозрачны, карточки нарисованы на фоновой картинке
 KPI_COLOR = ("#d04bff", "#ff4fb0", "#ff8a1f", "#ffe14d", "#39ffb0", "#1fb6ff")
 
@@ -315,7 +316,7 @@ def chart_sheets():
              formats=[("size", "2"), ("mark-markers-mode", "all"), ("mark-labels-show", "true"), ("mark-labels-cull", "true"),
                       ("mark-labels-mode", "line-ends"), ("mark-labels-line-first", "false"), ("mark-labels-line-last", "true")]),
         dims=[month, src], rows=full(metric), cols=full(month),
-        style=rule("axis", ("title", "Selected Metric", full(metric), "rows"), no_date_title) + rule("label", *months))
+        style=rule("axis", ("title", "", full(metric), "rows"), no_date_title) + rule("label", *months))
 
     yield sheet(
         RANKING, text(("Campaign Ranking: ", H1), (METRIC, H1), BR, ("highest value first, color shows the place", SUB)),
@@ -402,9 +403,9 @@ def dashboard():
 
     flt = [dim(f, how) for f, how in FILTERS]
     dep = view_deps([f for f, _ in FILTERS], flt, True)
-    look = "".join(rule(e, ("color", c), ("font-weight", "bold"), ("font-size", "10")) for e, c in (("quick-filter-title", WHITE), ("parameter-ctrl-title", WHITE), ("legend-title", WHITE), ("legend", WHITE)))
+    look = "".join(rule(e, ("color", c), ("font-weight", "bold"), ("font-size", "10")) for e, c in (("quick-filter-title", WHITE), ("parameter-ctrl-title", WHITE), ("legend-title", WHITE), ("legend", WHITE), ("parameter-ctrl", WHITE)))
     # Подложка нужна фильтрам: без неё они белые с белым текстом
-    look += "".join(rule(e, ("background-color", c)) for e, c in (("table", PAGE), ("quick-filter", CLEAR), ("parameter-ctrl", CLEAR)))
+    look = merge(look + "".join(rule(e, ("background-color", c)) for e, c in (("table", CONTROL), ("parameter-ctrl", CONTROL))))
     return (f"<dashboard name={q(DASH)}><style>{look}</style><size maxheight='{HEIGHT}' maxwidth='{WIDTH}' minheight='{HEIGHT}' minwidth='{WIDTH}'/>"
             f"{dep}<zones>{tree}{floating}</zones><simple-id uuid='{uid('dashboard')}'/></dashboard>")
 
